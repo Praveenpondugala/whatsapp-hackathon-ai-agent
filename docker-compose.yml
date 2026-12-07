@@ -1,0 +1,48 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16   # Postgres 16 + pgvector extension for RAG
+    # Room for the backend's pools (sessions + per-participant locks, see INBOUND_WORKERS in .env.example)
+    command: ["postgres", "-c", "max_connections=200", "-c", "shared_buffers=256MB"]
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-app}
+      POSTGRES_DB: ${POSTGRES_DB:-registrations}
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:${DB_PORT:-5434}:5432"   # for a backend running outside Docker (5433 is often taken)
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-app}@db:5432/${POSTGRES_DB:-registrations}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      # API on this machine only, so nothing reaches it without going through nginx (frontend port) or a tunnel
+      # running here (e.g. `ngrok http 8008`). Set BACKEND_BIND=0.0.0.0 only if Meta must call this port directly.
+      - "${BACKEND_BIND:-127.0.0.1}:${BACKEND_PORT:-8008}:8000"
+    # Time to finish webhook messages already acknowledged to Meta before a redeploy stops the container
+    # (an LLM answer can take ~20 s per provider). Docker's default of 10 s drops them.
+    stop_grace_period: 60s
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${FRONTEND_PORT:-3004}:80"   # dashboard (also forwards /api, /webhook and /health to the backend)
+    restart: unless-stopped
+
+volumes:
+  dbdata:

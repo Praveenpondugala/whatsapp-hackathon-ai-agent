@@ -1,0 +1,8 @@
+# Files that run inside Linux containers must keep LF line endings, even on a Windows checkout
+# (with CRLF, `exec ./start.sh` fails with "no such file or directory" and the backend never starts).
+* text=auto
+*.sh text eol=lf
+Dockerfile text eol=lf
+*.conf text eol=lf
+*.ini text eol=lf
+*.mako text eol=lf
