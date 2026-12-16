@@ -144,7 +144,28 @@ docker run --rm -v "$PWD:/src" python:3.12-slim sh -c   "pip install -q -r /src/
 The frontend is pinned by `frontend/package-lock.json` (`npm ci`).
 The suite covers registration, questions during registration, going live, create / join / leave teams, team size limits, the webhook (verification, signatures, duplicates), authentication, rate limiting and answer formatting.
 
+## Public demo
+
+A read-only copy that anyone (recruiters, tech leads) can open and try without installing anything. Real WhatsApp can't be public: a Meta test number only reaches the few phones you verify. So the demo uses the dashboard's **Test Bot**, which runs the same conversation flow, and the **RAG playground**.
+
+With `DEMO_MODE=true` the login screen shows an **Open the demo** button. The demo account can:
+
+- open every page (participants, teams, questions, knowledge base, templates, settings) except accounts, the audit log and the participant export;
+- chat with the bot in **Test Bot** and ask questions in the **Knowledge base** playground, limited per visitor (`DEMO_ACTIONS_PER_WINDOW` per `DEMO_WINDOW_MINUTES`, default 30 per 10 minutes) because each can be a paid LLM call.
+
+It cannot change anything else (every other request returns 403), and the WhatsApp webhook is switched off unless WhatsApp credentials are set. The demo password is public by design: **never run a demo with real participant data.** Your own admin login (`ADMIN_USERNAME` / `ADMIN_PASSWORD`) stays secret and keeps full access.
+
+The root `Dockerfile` builds the dashboard and the API into one container for hosts that run a single image (it listens on `$PORT`, default 7860, and `STATIC_DIR` makes the backend serve the dashboard):
+
+```bash
+docker build -t hackathon-agent .
+docker run -p 7860:7860 --env-file deploy/demo.env.example hackathon-agent   # fill in the empty values first
+```
+
+`deploy/demo.env.example` lists the settings: `APP_ENV=production`, your owner login, a Postgres `DATABASE_URL` with the pgvector extension (use the `postgresql+psycopg://` scheme), an optional free `GROQ_API_KEY` (without a key the bot answers with the best document excerpt) and small connection pools for free-tier limits. Set them as the host's secrets, never in the repository. Free-tier limits change, so check your host's and database provider's current terms before relying on them.
+
 ## Production checklist
+- Outside production, a default or too-short `JWT_SECRET` / `ADMIN_PASSWORD` (such as the ones in `.env.example`) is replaced by a random value for that run and the temporary admin password is printed in the log, so a copied `.env.example` is never exposed with a published secret. Sessions then end when the backend restarts; set real values to keep them.
 - `APP_ENV=production`. The backend then **refuses to start** unless `ADMIN_PASSWORD` has 12+ characters, `JWT_SECRET` has 32+ characters (`openssl rand -hex 32`) and `WHATSAPP_APP_SECRET` is set. It also disables `/docs`.
 - Change `POSTGRES_PASSWORD`, and don't publish the database port.
 - Serve the dashboard over HTTPS (put a TLS proxy or load balancer in front of port 3000). Point the Meta webhook at `https://<host>/webhook`.
