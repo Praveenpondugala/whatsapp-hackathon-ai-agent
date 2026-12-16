@@ -206,8 +206,15 @@ def simulate(body: SimulateIn, db: Session = Depends(get_db)):
     """Chat with the bot from the admin UI. Runs the real WhatsApp flow; nothing is sent to WhatsApp."""
     if not body.text.strip() and not body.reply_id:
         raise HTTPException(400, "Send a message or tap a button")
+    phone = body.phone.lstrip("+")
+    # Nothing is sent from here, so running the flow for a number that really messaged the bot would corrupt
+    # that person's state (their pending questions would count as delivered, they'd look inside the 24-hour
+    # window). Only numbers that have never sent a WhatsApp message to the bot can be simulated.
+    if db.scalar(select(Message.id).join(User, User.id == Message.user_id)
+                 .where(User.phone == phone, Message.role == "user", Message.wa_message_id.is_not(None)).limit(1)):
+        raise HTTPException(409, "That number belongs to a real participant. Use a new number for the Test Bot.")
     msg = whatsapp.Inbound(
-        phone=body.phone.lstrip("+"), message_id="", text=body.text.strip() or None,
+        phone=phone, message_id="", text=body.text.strip() or None,
         poll_answer=body.reply_id.startswith("q"), reply_id=body.reply_id,
     )
     out = Outbox(send=False)
