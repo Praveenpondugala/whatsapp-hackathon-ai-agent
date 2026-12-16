@@ -53,6 +53,10 @@ class Settings(BaseSettings):
     demo_window_minutes: int = 10
     demo_max_participants: int = 300  # the demo refuses new Test Bot numbers beyond this many saved participants
 
+    # Where the built dashboard is served from by the backend itself (single-container deployments).
+    # Empty = the backend serves only the API (docker-compose serves the dashboard with nginx).
+    static_dir: str = ""
+
     # WhatsApp Cloud API (Meta)
     # (the second env name of each pair is also accepted)
     whatsapp_token: str = Field("", validation_alias=AliasChoices("WHATSAPP_TOKEN", "WHATSAPP_ACCESS_TOKEN"))
