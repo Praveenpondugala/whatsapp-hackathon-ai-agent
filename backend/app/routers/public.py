@@ -21,6 +21,14 @@ log = logging.getLogger(__name__)
 router = APIRouter()
 
 
+def _refuse_in_demo() -> None:
+    """A public demo without WhatsApp credentials has no business with webhook calls: anyone could post fake
+    participants to it. (With credentials set, the signature check protects the webhook as usual.)"""
+    cfg = get_settings()
+    if cfg.demo_mode and not cfg.whatsapp_enabled:
+        raise HTTPException(404, "Not found")
+
+
 @router.get("/health", tags=["system"])
 def health(db: Session = Depends(get_db)):
     try:
@@ -45,7 +53,12 @@ def login(body: LoginIn, request: Request):
 def public_app(db: Session = Depends(get_db)):
     """Only what the login screen needs."""
     s = app_settings.get(db)
-    return {"app_name": s["app_name"], "event_name": s["event_name"]}
+    out = {"app_name": s["app_name"], "event_name": s["event_name"]}
+    cfg = get_settings()
+    if cfg.demo_mode:
+        # The demo sign-in is public on purpose: the login screen shows it to every visitor.
+        out.update(demo=True, demo_username=cfg.demo_username, demo_password=cfg.demo_password)
+    return out
 
 
 @router.get("/webhook", response_class=PlainTextResponse, tags=["whatsapp"])
@@ -56,6 +69,7 @@ def verify_webhook(
     challenge: str = Query(None, alias="hub.challenge"),
 ):
     """Meta calls this once when the webhook URL is configured."""
+    _refuse_in_demo()
     expected = get_settings().whatsapp_verify_token
     if mode == "subscribe" and token and secrets.compare_digest(token.encode(), expected.encode()):
         return challenge or ""
@@ -65,6 +79,7 @@ def verify_webhook(
 @router.post("/webhook", tags=["whatsapp"])
 @router.post("/api/v1/whatsapp/webhook", include_in_schema=False)
 async def receive_webhook(request: Request):
+    _refuse_in_demo()
     raw = await request.body()
     if not whatsapp.verify_signature(raw, request.headers.get("X-Hub-Signature-256")):
         raise HTTPException(401, "Bad signature")

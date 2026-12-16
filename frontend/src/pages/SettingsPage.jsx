@@ -119,19 +119,22 @@ const SECTIONS = [
 ];
 const SETTINGS_PAGE = "settings";
 // "#settings/audit" opens a section directly (a link or a refresh lands on it).
-const sectionFromHash = () => {
+const sectionsFor = (role) => (role === "demo" ? SECTIONS.filter((s) => s.key !== "accounts" && s.key !== "audit") : SECTIONS);
+const sectionFromHash = (role) => {
   const key = window.location.hash.slice(1).split("/")[1];
-  return SECTIONS.some((s) => s.key === key) ? key : SECTIONS[0].key;
+  const list = sectionsFor(role);
+  return list.some((s) => s.key === key) ? key : list[0].key;
 };
 
 /** Settings, one section at a time. Shared by every admin; secrets stay in the backend .env, never here. */
-export default function SettingsPage({ onLogout }) {
-  const [section, setSection] = useState(sectionFromHash);
+export default function SettingsPage({ onLogout, role }) {
+  const sections = sectionsFor(role);
+  const [section, setSection] = useState(() => sectionFromHash(role));
   const open = (key) => {
     setSection(key);
     window.history.replaceState(null, "", `#${SETTINGS_PAGE}/${key}`);
   };
-  const { Component } = SECTIONS.find((s) => s.key === section);
+  const { Component } = sections.find((s) => s.key === section);
   return (
     <div className="page">
       <div className="page-head">
@@ -140,7 +143,7 @@ export default function SettingsPage({ onLogout }) {
       </div>
       <div className="settings-layout">
         <nav className="subnav" aria-label="Settings sections">
-          {SECTIONS.map((s) => (
+          {sections.map((s) => (
             <button key={s.key} className={section === s.key ? "on" : ""} aria-current={section === s.key ? "page" : undefined} onClick={() => open(s.key)}>
               <b>{s.label}</b>
               <span className="muted small">{s.hint}</span>

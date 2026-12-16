@@ -17,7 +17,7 @@ const HIGHLIGHTS = [
 ];
 
 export default function Login({ onLogin }) {
-  const { app_name: appName, event_name: eventName } = useAppSettings().settings;
+  const { app_name: appName, event_name: eventName, demo, demo_username: demoUser, demo_password: demoPass } = useAppSettings().settings;
   const remembered = localStorage.getItem(REMEMBER_KEY) || "";
   const [username, setUsername] = useState(remembered);
   const [password, setPassword] = useState("");
@@ -41,6 +41,19 @@ export default function Login({ onLogin }) {
     } catch (err) {
       setError(err.message);
       setPassword("");
+      setLoading(false);
+    }
+  };
+
+  // Public demo: one click signs in with the read-only demo account the server shows on this screen.
+  const tryDemo = async () => {
+    setError("");
+    setLoading(true);
+    try {
+      const { access_token } = await api.login(demoUser, demoPass);
+      onLogin(access_token);
+    } catch (err) {
+      setError(err.message);
       setLoading(false);
     }
   };
@@ -75,8 +88,21 @@ export default function Login({ onLogin }) {
         </aside>
 
         <form className="login" onSubmit={submit} noValidate>
+          {demo && (
+            <div className="login-demo">
+              <strong>Live demo</strong>
+              <span className="small">
+                Look around the organiser dashboard with sample data, chat with the bot in the Test Bot page and try the
+                knowledge-base playground. It is read-only: nothing you do changes the sample event.
+              </span>
+              <button type="button" className="btn primary" onClick={tryDemo} disabled={loading}>
+                {loading ? "Opening…" : "Open the demo"}
+              </button>
+            </div>
+          )}
+
           <div>
-            <h2>Welcome back</h2>
+            <h2>{demo ? "Organiser sign-in" : "Welcome back"}</h2>
             <p className="muted small">Sign in to manage registrations, questions and teams.</p>
           </div>
 

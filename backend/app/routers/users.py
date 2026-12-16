@@ -213,6 +213,10 @@ def simulate(body: SimulateIn, db: Session = Depends(get_db)):
     if db.scalar(select(Message.id).join(User, User.id == Message.user_id)
                  .where(User.phone == phone, Message.role == "user", Message.wa_message_id.is_not(None)).limit(1)):
         raise HTTPException(409, "That number belongs to a real participant. Use a new number for the Test Bot.")
+    cfg = get_settings()
+    if cfg.demo_mode and db.scalar(select(User.id).where(User.phone == phone)) is None \
+            and (db.scalar(select(func.count(User.id))) or 0) >= cfg.demo_max_participants:
+        raise HTTPException(429, "The demo is full of test participants. Please come back later.")
     msg = whatsapp.Inbound(
         phone=phone, message_id="", text=body.text.strip() or None,
         poll_answer=body.reply_id.startswith("q"), reply_id=body.reply_id,
