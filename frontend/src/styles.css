@@ -1120,3 +1120,8 @@ button.stat:hover { border-color: var(--accent); }
   .dash-grid { grid-template-columns: 360px minmax(0, 1fr); }
   .settings-layout { grid-template-columns: 260px minmax(0, 1fr); }
 }
+
+/* Public demo */
+.demo-banner { background: #e8f1ff; color: #17315c; border: 1px solid #bcd3f7; border-radius: 10px; padding: 0.6rem 0.85rem; margin: 0 0 1rem; font-size: 0.9rem; }
+.login-demo { display: grid; gap: 0.5rem; background: #eef6ee; border: 1px solid #bfdcbf; border-radius: 12px; padding: 0.85rem 1rem; margin-bottom: 0.5rem; }
+.login-demo .btn { justify-self: start; }

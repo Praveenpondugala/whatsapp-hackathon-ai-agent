@@ -73,8 +73,9 @@ const pageFromHash = () => {
 
 // Pages a judge sees (the server allows judges only team and feedback routes).
 const JUDGE_PAGES = ["teams"];
+// The demo role may open every page; the server still blocks every change it isn't allowed to make.
 const visibleNav = (role) =>
-  role === "admin" ? NAV : NAV.map((g) => ({ ...g, items: g.items.filter((i) => JUDGE_PAGES.includes(i.key)) })).filter((g) => g.items.length);
+  role === "admin" || role === "demo" ? NAV : NAV.map((g) => ({ ...g, items: g.items.filter((i) => JUDGE_PAGES.includes(i.key)) })).filter((g) => g.items.length);
 
 export default function Shell({ onLogout }) {
   const { username: user, role } = sessionUser();
@@ -197,7 +198,7 @@ export default function Shell({ onLogout }) {
               <div className="user-dropdown" role="menu">
                 <div className="user-dropdown-head">
                   <strong>{user}</strong>
-                  <span className="muted small">Administrator</span>
+                  <span className="muted small">{role === "demo" ? "Demo visitor (read-only)" : "Administrator"}</span>
                 </div>
                 <button role="menuitem" onClick={() => go("settings")}><Icon name="settings" size={16} /> Settings</button>
                 <button role="menuitem" className="danger" onClick={onLogout}><Icon name="logout" size={16} /> Log out</button>
@@ -205,6 +206,12 @@ export default function Shell({ onLogout }) {
             )}
           </div>
         </header>
+        {role === "demo" && (
+          <div className="demo-banner" role="note">
+            <b>Read-only demo.</b> Browse every page, chat with the bot in <b>Test Bot</b> and try the <b>Knowledge base</b>{" "}
+            playground. Changes are blocked. Source code and setup steps are in the project's GitHub README.
+          </div>
+        )}
         {/* One page failing shows an error card here; the sidebar keeps working. Navigating resets it. */}
         <ErrorBoundary resetKey={page}>
           <Page go={go} onLogout={onLogout} role={role} />

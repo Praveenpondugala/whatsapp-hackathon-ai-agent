@@ -1,7 +1,15 @@
+import logging
+import secrets
 from functools import lru_cache
 
-from pydantic import AliasChoices, Field
+from pydantic import AliasChoices, Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+log = logging.getLogger(__name__)
+
+# Values that ship in the repo (.env.example, old defaults). Never accepted as real secrets.
+DEFAULT_JWT_SECRETS = ("", "change-me", "replace-with-a-long-random-string")
+DEFAULT_ADMIN_PASSWORDS = ("", "admin123", "change-this-password")
 
 
 class Settings(BaseSettings):
@@ -34,6 +42,20 @@ class Settings(BaseSettings):
     admin_password: str = "admin123"
     jwt_secret: str = "change-me"
     jwt_expire_minutes: int = 60 * 12
+
+    # Public demo: adds a read-only "demo" sign-in that the login screen offers to anyone. It can open every
+    # page and use the Test Bot and RAG playground (rate-limited per IP), but cannot change anything else.
+    # The demo password is public by design: never run a demo deployment with real participant data.
+    demo_mode: bool = False
+    demo_username: str = "demo"
+    demo_password: str = "try-the-demo"
+    demo_actions_per_window: int = 30  # Test Bot messages + playground queries per client IP
+    demo_window_minutes: int = 10
+    demo_max_participants: int = 300  # the demo refuses new Test Bot numbers beyond this many saved participants
+
+    # Where the built dashboard is served from by the backend itself (single-container deployments).
+    # Empty = the backend serves only the API (docker-compose serves the dashboard with nginx).
+    static_dir: str = ""
 
     # WhatsApp Cloud API (Meta)
     # (the second env name of each pair is also accepted)
@@ -95,6 +117,29 @@ class Settings(BaseSettings):
     login_max_attempts: int = 10  # per client IP within login_window_minutes
     login_window_minutes: int = 10
 
+    @model_validator(mode="after")
+    def _replace_default_secrets(self):
+        """Outside production and tests, a default JWT secret or admin password is replaced by a random one.
+
+        Otherwise `cp .env.example .env` would start a server whose admin tokens anyone can forge with the
+        published secret. Production refuses to start instead (see security_problems). The generated values
+        last for this process only: sessions end when it restarts. Set real values in .env to keep them.
+        """
+        if self.app_env.lower() in ("prod", "production", "test"):
+            return self
+        if self.jwt_secret in DEFAULT_JWT_SECRETS or len(self.jwt_secret) < 32:
+            self.jwt_secret = secrets.token_hex(32)
+            log.warning("JWT_SECRET is not set to a strong value: using a random one for this run (sign-ins end on restart).")
+        if self.admin_password in DEFAULT_ADMIN_PASSWORDS or len(self.admin_password) < 12:
+            self.admin_password = secrets.token_urlsafe(12)
+            log.warning("ADMIN_PASSWORD is not set to a strong value. Sign in as '%s' with the temporary password: %s",
+                        self.admin_username, self.admin_password)
+        return self
+
+    @property
+    def whatsapp_enabled(self) -> bool:
+        return bool(self.whatsapp_token and self.whatsapp_phone_number_id)
+
     @property
     def is_production(self) -> bool:
         return self.app_env.lower() in ("prod", "production")
@@ -102,11 +147,12 @@ class Settings(BaseSettings):
     def security_problems(self) -> list[str]:
         """Settings that are unsafe for a public deployment."""
         problems = []
-        if self.admin_password in ("", "admin123", "change-this-password") or len(self.admin_password) < 12:
+        if self.admin_password in DEFAULT_ADMIN_PASSWORDS or len(self.admin_password) < 12:
             problems.append("ADMIN_PASSWORD is a default or shorter than 12 characters")
-        if self.jwt_secret in ("", "change-me", "replace-with-a-long-random-string") or len(self.jwt_secret) < 32:
+        if self.jwt_secret in DEFAULT_JWT_SECRETS or len(self.jwt_secret) < 32:
             problems.append("JWT_SECRET is a default or shorter than 32 characters")
-        if not self.whatsapp_app_secret:
+        # A demo with no WhatsApp credentials refuses webhook calls outright, so it needs no app secret.
+        if not self.whatsapp_app_secret and not (self.demo_mode and not self.whatsapp_enabled):
             problems.append("WHATSAPP_APP_SECRET is not set, so webhook signatures can't be verified")
         return problems
 

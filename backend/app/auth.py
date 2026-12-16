@@ -3,7 +3,9 @@
 Accounts: the owner from the environment (ADMIN_USERNAME / ADMIN_PASSWORD, always an admin) plus accounts
 admins add (admin_accounts). Roles:
 - admin: everything;
-- judge: sees teams and problem statements, and writes / sends team feedback (JUDGE_ROUTES), nothing else.
+- judge: sees teams and problem statements, and writes / sends team feedback (JUDGE_ROUTES), nothing else;
+- demo (only when DEMO_MODE is on): reads every page except accounts and the audit log, and may use the Test
+  Bot and RAG playground (DEMO_ACTIONS, limited per client IP). It can never change anything else.
 A deleted account, or one whose role changed, loses access at its next request.
 """
 
@@ -24,7 +26,7 @@ from .db import AdminAccount, SessionLocal, utcnow
 
 _bearer = HTTPBearer(auto_error=False)
 ALGORITHM = "HS256"
-ADMIN, JUDGE = "admin", "judge"
+ADMIN, JUDGE, DEMO = "admin", "judge", "demo"
 # (method, route path) a judge may call
 JUDGE_ROUTES = {
     ("GET", "/api/admin/settings"),  # app name for the dashboard header
@@ -35,6 +37,16 @@ JUDGE_ROUTES = {
     ("PUT", "/api/admin/teams/{team_id}/feedback"),
     ("POST", "/api/admin/teams/{team_id}/feedback/send"),
 }
+# What the public demo role may do besides reading (GET) any page.
+DEMO_DENIED_GETS = {"/api/admin/accounts", "/api/admin/audit", "/api/admin/users/export"}
+DEMO_ACTIONS = {
+    ("POST", "/api/admin/simulate"),  # Test Bot
+    ("POST", "/api/admin/rag/query"),  # RAG playground
+    ("POST", "/api/admin/audience/count"),  # read-only count shown while composing a send
+    ("POST", "/api/admin/templates/preview"),  # preview of a registration template
+}
+# The expensive ones (they call the LLM / write test participants) are limited per client IP.
+DEMO_LIMITED = {"/api/admin/simulate", "/api/admin/rag/query"}
 _SCRYPT = {"n": 2**14, "r": 8, "p": 1}  # ~16 MB and ~50 ms per hash
 
 
@@ -74,6 +86,8 @@ def authenticate(username: str, password: str) -> str | None:
     pass_ok = _same(password, s.admin_password)
     if user_ok:
         return ADMIN if pass_ok else None
+    if s.demo_mode and _same(username, s.demo_username):
+        return DEMO if _same(password, s.demo_password) else None
     with SessionLocal() as db:
         account = db.scalar(select(AdminAccount).where(AdminAccount.username == username))
     if account is None:
@@ -97,13 +111,31 @@ def require_admin(request: Request, creds: HTTPAuthorizationCredentials | None =
     except jwt.PyJWTError:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid or expired token") from None
     username, role = payload["sub"], payload.get("role", ADMIN)
-    if not is_owner(username) and _account_role(username) != role:
+    s = get_settings()
+    if role == DEMO:
+        # A demo token is only valid while demo mode is on and the name is the demo account's.
+        if not (s.demo_mode and _same(username, s.demo_username)):
+            raise HTTPException(status.HTTP_401_UNAUTHORIZED, "The demo is not available. Sign in again.")
+    elif not is_owner(username) and _account_role(username) != role:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "This account was removed or changed. Sign in again.")
     request.state.actor = username
     route = request.scope.get("route")
-    if role != ADMIN and (request.method, getattr(route, "path", "")) not in JUDGE_ROUTES:
+    key = (request.method, getattr(route, "path", ""))
+    if role == DEMO:
+        if not demo_may(*key):
+            raise HTTPException(status.HTTP_403_FORBIDDEN, "This is a read-only demo. Run it yourself to change data.")
+        if key[1] in DEMO_LIMITED:
+            demo_limiter.hit(request)
+    elif role != ADMIN and key not in JUDGE_ROUTES:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Only admins can do this")
     return username
+
+
+def demo_may(method: str, path: str) -> bool:
+    """The demo role reads everything except DEMO_DENIED_GETS, plus the DEMO_ACTIONS."""
+    if method == "GET":
+        return path not in DEMO_DENIED_GETS
+    return (method, path) in DEMO_ACTIONS
 
 
 class LoginLimiter:
@@ -137,3 +169,40 @@ class LoginLimiter:
 
 
 login_limiter = LoginLimiter()
+
+
+class DemoLimiter:
+    """Test Bot messages and playground queries per client IP in a sliding window (in memory, per process).
+
+    Each one can be a paid LLM call, so a public demo caps how many one visitor can make.
+    """
+
+    def __init__(self):
+        self._hits: dict[str, deque] = defaultdict(deque)
+        self._lock = threading.Lock()
+
+    def hit(self, request: Request) -> None:
+        s = get_settings()
+        key = request.client.host if request.client else "unknown"
+        now, window = time.monotonic(), s.demo_window_minutes * 60
+        with self._lock:
+            q = self._hits[key]
+            while q and q[0] < now - window:
+                q.popleft()
+            if len(q) >= s.demo_actions_per_window:
+                raise HTTPException(
+                    status.HTTP_429_TOO_MANY_REQUESTS,
+                    f"The demo allows {s.demo_actions_per_window} chat messages and questions every "
+                    f"{s.demo_window_minutes} minutes. Please wait a little.",
+                )
+            q.append(now)
+            if len(self._hits) > 5000:  # forget visitors with nothing recent, so the table can't grow forever
+                for k in [k for k, v in self._hits.items() if not v or v[-1] < now - window]:
+                    del self._hits[k]
+
+    def reset(self) -> None:
+        with self._lock:
+            self._hits.clear()
+
+
+demo_limiter = DemoLimiter()

@@ -12,7 +12,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import update
 
-from . import audit, jobs, rag
+from . import audit, jobs, rag, static_site
 from .config import get_settings
 from .db import Document, SessionLocal
 from .routers import accounts, announcements, knowledge, problems, public, questions, teams, templates, users
@@ -88,6 +88,8 @@ async def request_context(request: Request, call_next):
     response.headers["X-Request-ID"] = request_id
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("Referrer-Policy", "no-referrer")
+    if STATIC_SITE:
+        static_site.add_page_headers(response, request.url.path)
     if request.url.path.startswith("/api/") and response.status_code >= 500:
         log.error("%s %s -> %s (%.0f ms) [%s]", request.method, request.url.path, response.status_code, ms, request_id)
     return response
@@ -95,3 +97,6 @@ async def request_context(request: Request, call_next):
 
 for module in (public, users, accounts, templates, teams, problems, questions, announcements, knowledge):
     app.include_router(module.router)
+
+# Single-container deployments: the backend serves the built dashboard too. Mounted last, so every API route wins.
+STATIC_SITE = bool(settings.static_dir) and static_site.mount(app, settings.static_dir)
