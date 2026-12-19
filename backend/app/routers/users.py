@@ -1,16 +1,13 @@
 """Participants, dashboard stats, shared app settings and the Test Bot."""
 
-import csv
-import io
 from datetime import datetime, time, timedelta
 
 from fastapi import Depends, HTTPException, Query
-from fastapi.responses import StreamingResponse
 from sqlalchemy import delete, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from .. import agent, app_settings, llm, registration, teams, whatsapp
+from .. import agent, app_settings, exports, llm, registration, teams, whatsapp
 from ..config import get_settings
 from ..db import Document, Message, ProblemStatement, Team, User, get_db, utcnow
 from ..inbound import Outbox, handle
@@ -38,12 +35,6 @@ def commit_unique(db: Session, what: str = "That email, student ID or team name"
     except IntegrityError:
         db.rollback()
         raise HTTPException(409, f"{what} is already used") from None
-
-
-def csv_safe(value) -> str:
-    """Stop spreadsheet apps from running participant-supplied text as a formula."""
-    s = "" if value is None else str(value)
-    return "'" + s if s[:1] in ("=", "+", "-", "@", "\t", "\r") else s
 
 
 def registered_count(db: Session, without_team: bool = False) -> int:
@@ -80,20 +71,28 @@ def list_users(
 
 
 @router.get("/users/export")
-def export_users(db: Session = Depends(get_db)):
-    buf = io.StringIO()
-    writer = csv.writer(buf)
-    writer.writerow(["id", "name", "email", "phone", "student_id", "team", "leader", "registered_at"])
-    for u in db.scalars(_user_query("registered", None)):
-        writer.writerow([csv_safe(v) for v in (
-            u.id, u.name, u.email, u.phone, u.student_id, u.team_name, "yes" if u.is_leader else "",
-            u.registered_at.isoformat() if u.registered_at else "",
-        )])
-    return StreamingResponse(
-        iter([buf.getvalue()]),
-        media_type="text/csv",
-        headers={"Content-Disposition": "attachment; filename=registered_participants.csv"},
-    )
+def export_users(
+    format: str = Query("csv", pattern=exports.FORMAT_PATTERN),
+    status: str = Query("registered", pattern="^(registered|pending|all)$"),
+    search: str | None = Query(None, max_length=200),
+    tz_offset: int = Query(0, ge=-exports.TZ_OFFSET_MAX, le=exports.TZ_OFFSET_MAX),
+    db: Session = Depends(get_db),
+):
+    """Every participant matching the Registered Candidates filter (not only one page), as CSV, Excel or PDF."""
+    users = db.scalars(_user_query(status, search)).all()
+    extra_cols = list(dict.fromkeys(k for u in users for k in u.extra))  # answers to custom template questions
+    headers = ["Name", "Phone No", "Email", "Student ID", "Team", "Role", *extra_cols, "Registered"]
+    rows = [
+        [u.name, u.phone, u.email, u.student_id, u.team_name,
+         ("Leader" if u.is_leader else "Member") if u.team_name else None,
+         *(u.extra.get(k) for k in extra_cols),
+         exports.local_time(u.registered_at, tz_offset) if u.registered_at else "In progress"]
+        for u in users
+    ]
+    label = {"registered": "Registered candidates", "pending": "Candidates in progress", "all": "All candidates"}[status]
+    subtitle = f"{app_settings.event_name(db)} · {len(rows)} {'match' if search else 'total'}" + (
+        f' "{search.strip()}"' if search and search.strip() else "")
+    return exports.table_response(format, f"candidates-{utcnow():%Y-%m-%d}", label, subtitle, headers, rows)
 
 
 @router.get("/users/{user_id}/messages", response_model=list[MessageOut])

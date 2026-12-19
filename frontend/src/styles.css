@@ -1125,3 +1125,6 @@ button.stat:hover { border-color: var(--accent); }
 .demo-banner { background: #e8f1ff; color: #17315c; border: 1px solid #bcd3f7; border-radius: 10px; padding: 0.6rem 0.85rem; margin: 0 0 1rem; font-size: 0.9rem; }
 .login-demo { display: grid; gap: 0.5rem; background: #eef6ee; border: 1px solid #bfdcbf; border-radius: 12px; padding: 0.85rem 1rem; margin-bottom: 0.5rem; }
 .login-demo .btn { justify-self: start; }
+
+/* Download: Excel · PDF · CSV (Registered Candidates, Teams) */
+.download-group { display: inline-flex; align-items: center; gap: 0.35rem; flex-wrap: wrap; }
