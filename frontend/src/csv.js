@@ -1,4 +1,4 @@
-// CSV downloads shared by the Responses and Teams pages.
+// File downloads: CSV built in the browser (Responses page) and files sent by the server.
 
 /**
  * One quoted CSV cell. Text from participants (names, answers) that starts with = + - @ or a tab / CR is
@@ -15,7 +15,11 @@ export function csvCell(value) {
 export function downloadCsv(filename, rows) {
   const text = rows.map((r) => r.map(csvCell).join(",")).join("\r\n");
   // BOM so Excel reads names with accents / emoji as UTF-8.
-  const blob = new Blob(["﻿" + text], { type: "text/csv;charset=utf-8" });
+  saveFile(new Blob(["﻿" + text], { type: "text/csv;charset=utf-8" }), filename);
+}
+
+/** Save a Blob to the user's downloads folder as filename. */
+export function saveFile(blob, filename) {
   const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: filename });
   document.body.appendChild(a); // Firefox ignores clicks on detached links
   a.click();

@@ -31,6 +31,7 @@ ADMIN, JUDGE, DEMO = "admin", "judge", "demo"
 JUDGE_ROUTES = {
     ("GET", "/api/admin/settings"),  # app name for the dashboard header
     ("GET", "/api/admin/teams"),
+    ("GET", "/api/admin/teams/export"),  # Teams page download (same data as /teams)
     ("GET", "/api/admin/teams/lock"),  # read by the Teams page
     ("GET", "/api/admin/problem-statements"),
     ("GET", "/api/admin/jobs/{job_id}"),  # progress of a feedback send

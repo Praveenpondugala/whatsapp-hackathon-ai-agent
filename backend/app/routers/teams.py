@@ -2,13 +2,13 @@
 
 import json
 
-from fastapi import Depends, HTTPException
+from fastapi import Depends, HTTPException, Query
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
-from .. import agent, app_settings, jobs, outbound, teams, whatsapp
+from .. import agent, app_settings, exports, jobs, outbound, teams, whatsapp
 from ..config import get_settings
-from ..db import SessionLocal, Team, TeamMember, User, get_db
+from ..db import SessionLocal, Team, TeamMember, User, get_db, utcnow
 from ..inbound import user_lock
 from ..schemas import LiveIn, LockIn, MemberIn, TeamIn, TeamSettings, TeamSettingsOut
 from . import admin_router, require_whatsapp
@@ -59,8 +59,7 @@ def _unique_name(db: Session, name: str, exclude_id: int | None = None) -> str:
     return clean
 
 
-@router.get("/teams")
-def list_teams(db: Session = Depends(get_db)):
+def _all_teams(db: Session) -> list[dict]:
     cfg = teams.get_team_settings(db)
     all_locked = teams.all_locked(db)
     leaders: dict[int, User] = {}
@@ -96,6 +95,32 @@ def list_teams(db: Session = Depends(get_db)):
             "max_members": cfg["team_max_members"],
         })
     return out
+
+
+@router.get("/teams")
+def list_teams(db: Session = Depends(get_db)):
+    return _all_teams(db)
+
+
+@router.get("/teams/export")
+def export_teams(
+    format: str = Query("csv", pattern=exports.FORMAT_PATTERN),
+    db: Session = Depends(get_db),
+):
+    """Every team, one row per person (a team nobody has joined yet gets one row), as CSV, Excel or PDF."""
+    headers = ["Team code", "Join code", "Team", "Problem statement", "Score", "Feedback",
+               "Role", "Name", "Email", "Student ID", "Phone"]
+    rows, people = [], 0
+    for t in _all_teams(db):
+        team = [t["code"], t["join_code"], t["name"], (t["problem_statement"] or {}).get("title"), t["score"], t["feedback"]]
+        persons = [p for p in (t["leader"], *t["members"]) if p]
+        people += len(persons)
+        rows += [[*team, p["role"].capitalize(), p["name"], p["email"], p["student_id"], p["phone"]] for p in persons]
+        if not persons:
+            rows.append([*team, None, None, None, None, None])
+    teams_count = len({r[0] for r in rows})
+    subtitle = f"{app_settings.event_name(db)} · {teams_count} team{'' if teams_count == 1 else 's'} · {people} people"
+    return exports.table_response(format, f"teams-{utcnow():%Y-%m-%d}", "Teams", subtitle, headers, rows)
 
 
 @router.post("/teams")

@@ -38,8 +38,8 @@ const UNREACHABLE = "Can't reach the server. Check your connection and try again
 const DEFAULT_TIMEOUT_MS = 30000;
 const LONG_TIMEOUT_MS = 180000; // uploads, broadcasts and go-live send to many people
 
-async function request(path, { method = "GET", body, form, timeout } = {}) {
-  const headers = { Accept: "application/json" };
+async function request(path, { method = "GET", body, form, timeout, file = false } = {}) {
+  const headers = { Accept: file ? "*/*" : "application/json" };
   const token = getToken();
   if (token) headers.Authorization = `Bearer ${token}`;
   if (body) headers["Content-Type"] = "application/json";
@@ -80,6 +80,11 @@ async function request(path, { method = "GET", body, form, timeout } = {}) {
     throw new Error(typeof detail === "string" ? detail : JSON.stringify(detail));
   }
   if (res.status === 204) return null;
+  if (file) {
+    // File downloads: { blob, filename } with the name the server chose (Content-Disposition).
+    const name = /filename="?([^";]+)"?/.exec(res.headers.get("content-disposition") || "")?.[1] || "download";
+    return { blob: await res.blob(), filename: name };
+  }
   // A misconfigured proxy answers /api/* with the HTML app page: report that instead of a JSON parse error.
   const type = res.headers.get("content-type") || "";
   if (!type.includes("json")) throw new Error("The server sent an unexpected response. Check that /api is routed to the backend.");
@@ -94,6 +99,9 @@ export const api = {
   /** One page of participants: { items, total }. */
   users: ({ status = "registered", search = "", limit, offset = 0 } = {}) =>
     request(`/api/admin/users?${new URLSearchParams({ status, offset, ...(limit ? { limit } : {}), ...(search ? { search } : {}) })}`),
+  /** All participants matching the filter as a file (format: csv | xlsx | pdf), times in the browser's time zone. */
+  exportUsers: (format, { status = "registered", search = "" } = {}) =>
+    request(`/api/admin/users/export?${new URLSearchParams({ format, status, tz_offset: new Date().getTimezoneOffset(), ...(search ? { search } : {}) })}`, { file: true, timeout: LONG_TIMEOUT_MS }),
   deleteUser: (id) => request(`/api/admin/users/${id}`, { method: "DELETE" }),
   stats: () => request("/api/admin/stats"),
   accounts: () => request("/api/admin/accounts"),
@@ -144,6 +152,8 @@ export const api = {
     request("/api/admin/templates/preview", { method: "POST", body: { config, state, text, reply_id: replyId } }),
 
   teams: () => request("/api/admin/teams"),
+  /** Every team, one row per person, as a file (format: csv | xlsx | pdf). */
+  exportTeams: (format) => request(`/api/admin/teams/export?${new URLSearchParams({ format })}`, { file: true, timeout: LONG_TIMEOUT_MS }),
   createTeam: (name) => request("/api/admin/teams", { method: "POST", body: { name } }),
   renameTeam: (id, name) => request(`/api/admin/teams/${id}`, { method: "PATCH", body: { name } }),
   lockAllStatus: () => request("/api/admin/teams/lock"),

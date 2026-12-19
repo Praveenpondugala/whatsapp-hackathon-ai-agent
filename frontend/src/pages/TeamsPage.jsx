@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, AuthError } from "../api.js";
-import { downloadCsv } from "../csv.js";
 import { fmtDate } from "../store.js";
 import { FEEDBACK_MAX, SCORE_MAX } from "../teams.js";
 import { useConfirm, useJobFollower, useToast } from "../ui.jsx";
+import DownloadButtons from "../components/DownloadButtons.jsx";
 import JobProgress from "../components/JobProgress.jsx";
 import WaTextarea from "../components/WaTextarea.jsx";
 
@@ -63,15 +63,6 @@ export default function TeamsPage({ go, onLogout, role }) {
     if (ok) run(() => api.lockAllTeams(locked));
   };
 
-  const exportCsv = () => {
-    const rows = [["Team code", "Join code", "Team", "Problem statement", "Score", "Feedback", "Role", "Name", "Email", "Student ID", "Phone"]];
-    for (const t of teams)
-      for (const p of [t.leader, ...t.members].filter(Boolean))
-        rows.push([t.code, t.join_code, t.name, t.problem_statement?.title, t.score, t.feedback,
-          p.role === "leader" ? "Leader" : "Member", p.name, p.email, p.student_id, p.phone]);
-    downloadCsv("teams.csv", rows);
-  };
-
   const term = search.trim().toLowerCase();
   const shown = teams.filter(
     (t) =>
@@ -94,7 +85,7 @@ export default function TeamsPage({ go, onLogout, role }) {
         {allLocked && <span className="badge" title="Only admins can change teams">🔒 All teams locked</span>}
         {!allLocked && <button className="btn small" onClick={() => lockAll(true)}>🔒 Lock all</button>}
         {(allLocked || lockedCount > 0) && <button className="btn small" onClick={() => lockAll(false)}>Unlock all</button>}
-        <button className="btn small" onClick={exportCsv} disabled={!teams.length}>Export CSV</button>
+        <DownloadButtons fetchFile={api.exportTeams} disabled={!teams.length} onLogout={onLogout} />
       </div>
 
       <div className="card toolbar">

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api, AuthError } from "../api.js";
 import { fmtDate } from "../store.js";
 import useCandidates, { USERS_PAGE_DEFAULT } from "../hooks/useCandidates.js";
+import DownloadButtons from "../components/DownloadButtons.jsx";
 import Pager from "../components/Pager.jsx";
 import { useConfirm, useToast } from "../ui.jsx";
 
@@ -47,6 +48,8 @@ export default function CandidatesPage({ onLogout }) {
       <div className="page-head">
         <h2>Registered Candidates</h2>
         <span className="muted small">{total} {status === "registered" ? "registered" : "found"} · updates every 10s</span>
+        <span className="spacer" />
+        <DownloadButtons fetchFile={(format) => api.exportUsers(format, { status, search })} disabled={!total} onLogout={onLogout} />
       </div>
       <section className="card">
         <div className="toolbar">
