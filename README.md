@@ -1,6 +1,23 @@
 # WhatsApp Hackathon AI Agent
 
-Users message a WhatsApp number. An AI agent registers them by collecting their **name** and **email**, and answers their questions using **documents the admin uploads** (RAG). Admins see registered users and manage the knowledge base in a React dashboard.
+[![CI](https://github.com/Praveenpondugala/whatsapp-hackathon-ai-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/Praveenpondugala/whatsapp-hackathon-ai-agent/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+An AI agent that runs a whole hackathon over WhatsApp, with a React dashboard for the organisers. Participants register, form teams, pick problem statements, answer surveys and ask questions about the event, all in a chat. Organisers manage everything from one dashboard.
+
+I built it to handle a real event of around 250 participants messaging at once, so it covers the unglamorous parts too: rate limits, retries, role-based access, an audit log and CI.
+
+## Features
+- **Conversational registration:** the bot collects name and email and moves people on to team creation or joining. Teams use 6-digit join codes, and repeated wrong guesses lock the participant out.
+- **Document Q&A (RAG):** organisers upload PDF, DOCX, TXT, MD or CSV files. Answers come only from retrieved excerpts (pgvector, local `fastembed` embeddings), with sources shown, plus a playground that exposes scores, timings and the exact prompt.
+- **LLM fallback chain:** Anthropic, then OpenAI, then Groq, then a rule-based flow, with deadlines and a per-provider circuit breaker, so the bot keeps answering when a provider is down.
+- **Problem statements:** admins assign them, or teams pick or propose their own, with approval and per-problem team limits.
+- **Question sets and announcements:** surveys with buttons, lists and multi-select, and broadcasts to chosen audiences (everyone, one team, people without a team, people who haven't answered), sent as background jobs with live progress.
+- **Judging and leaderboard:** team feedback and scores are sent back over WhatsApp.
+- **Admin dashboard:** charts, a participants list, a responses view, templates and settings. Admin and judge roles are checked on the server, and every action is written to an audit log.
+- **Operations:** database-backed rate limits, a trusted-proxy allow-list, security headers, CSV formula neutralising, Alembic migrations tested on Postgres in CI, and a read-only [public demo mode](#public-demo).
+
+## Architecture
 
 ```
 WhatsApp user ──► Meta Cloud API ──► POST /webhook (FastAPI) ──► Agent ──► Postgres + pgvector
