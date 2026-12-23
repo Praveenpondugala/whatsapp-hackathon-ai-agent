@@ -58,7 +58,7 @@ export default function AnnouncementsPage({ onLogout }) {
                 <WaTextarea className="live-message" value={text} onChange={setText} maxLength={TEXT_MAX} aria-label="Message"
                   placeholder="e.g. *Lunch is served* in Hall B 🍕" disabled={sending} />
               </div>
-              <AudiencePicker value={audience} onChange={setAudience} />
+              <AudiencePicker value={audience} onChange={setAudience} announcement />
               <div>
                 <button className="btn primary" disabled={!body || sending} onClick={send}>📣 Send announcement</button>
               </div>

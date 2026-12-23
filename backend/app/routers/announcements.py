@@ -21,15 +21,20 @@ LABEL_CHARS = 80  # of the message's first line, in the job label
 @router.post("/audience/count")
 def audience_count(body: AudienceIn, db: Session = Depends(get_db)):
     """How many registered participants a send to this audience would reach (shown before sending)."""
-    return {"count": len(audience.resolve(db, body)), "label": audience.describe(body)}
+    user_ids = audience.resolve(db, body)
+    return {"count": len(user_ids), "opted_out": len(user_ids) - len(audience.without_opted_out(db, user_ids)),
+            "label": audience.describe(body)}
 
 
-def broadcast(db: Session, text: str, to: AudienceIn, label: str | None = None) -> dict:
+def broadcast(db: Session, text: str, to: AudienceIn, label: str | None = None, optional: bool = False) -> dict:
     """Send a message to the audience in the background and return its job (also used for team feedback).
     Participants outside their 24-hour window get the re-engagement template (if configured) and the
-    message when they reply; a dropped message is delivered when they next message us."""
+    message when they reply; a dropped message is delivered when they next message us.
+    optional: a general announcement, so participants who sent "stop updates" are left out."""
     require_whatsapp()
     user_ids = audience.resolve(db, to)
+    if optional:
+        user_ids = audience.without_opted_out(db, user_ids)
     if not user_ids:
         raise HTTPException(400, "Nobody registered matches this audience")
     ann = Announcement(text=text.strip(), audience_json=to.model_dump_json())
@@ -67,7 +72,7 @@ def broadcast(db: Session, text: str, to: AudienceIn, label: str | None = None) 
 @router.post("/announcements", status_code=202)
 def send_announcement(body: AnnouncementIn, db: Session = Depends(get_db)):
     """Send an announcement in the background; poll the returned job for progress."""
-    return broadcast(db, body.text, body.audience)
+    return broadcast(db, body.text, body.audience, optional=True)
 
 
 @router.get("/announcements")

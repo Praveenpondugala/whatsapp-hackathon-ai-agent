@@ -75,6 +75,7 @@ class User(Base):
     # team-formation step after the hackathon goes live: team_choice | team_name | join_code
     awaiting: Mapped[str | None] = mapped_column(String(16), nullable=True)
     registered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    opted_out_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)  # announcements off
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
     student_id: Mapped[str | None] = mapped_column(String(64), unique=True, nullable=True)

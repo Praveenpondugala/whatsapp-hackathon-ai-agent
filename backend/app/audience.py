@@ -37,6 +37,12 @@ def resolve(db: Session, audience: AudienceIn) -> list[int]:
     return list(db.scalars(q).all())
 
 
+def without_opted_out(db: Session, user_ids: list[int]) -> list[int]:
+    """Drop participants who turned announcements off."""
+    out = set(db.scalars(select(User.id).where(User.opted_out_at.is_not(None))).all())
+    return [i for i in user_ids if i not in out]
+
+
 def describe(audience: AudienceIn) -> str:
     n = len(audience.user_ids) if audience.kind == "users" else len(audience.team_ids)
     return LABELS[audience.kind].format(n=n)
