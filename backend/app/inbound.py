@@ -19,7 +19,7 @@ from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from . import agent, announcements, answers, app_settings, outbound, registration, survey, teams, whatsapp
+from . import agent, announcements, answers, app_settings, commands, outbound, registration, survey, teams, whatsapp
 from .db import Message, PollAnswer, QuestionSet, SessionLocal, User, lock_engine, utcnow
 from .schemas import SimulatedMessage
 
@@ -361,6 +361,28 @@ def _handle_unregistered(db: Session, user: User, msg: whatsapp.Inbound, out: Ou
     reply(db, user, result.messages, out)
 
 
+def _command(db: Session, user: User, text: str, out: Outbox) -> bool:
+    """Answer a chat command (commands.py). False = not a command, carry on with the normal flow."""
+    state = None
+    if not user.is_registered:
+        tpl = registration.active_template(db)
+        state = registration.load_state(user, tpl) if tpl else None
+        if state is None:  # a first message gets the welcome, whatever it says
+            return False
+    body = commands.reply_for(db, user, text)
+    if body is None:
+        return False
+    messages = [{"type": "text", "text": body}]
+    if state is not None:  # ask the pending registration question again
+        messages += registration.reprompt(registration.normalize_config(json.loads(tpl.config_json)), state)
+        user.reg_state_json = json.dumps(state)
+    else:
+        _deliver_missed(db, user, out)
+    db.commit()
+    reply(db, user, messages, out)
+    return True
+
+
 def handle(db: Session, msg: whatsapp.Inbound, out: Outbox) -> User | None:
     """Process one inbound message. Returns the participant (None for a duplicate delivery)."""
     if msg.poll_answer:  # a poll tap from someone we don't know can't be an answer: don't create them
@@ -392,6 +414,8 @@ def handle(db: Session, msg: whatsapp.Inbound, out: Outbox) -> User | None:
             if user.is_registered:
                 _deliver_missed(db, user, out)
             save_poll_answer(db, user, msg, out)
+            return user
+        if msg.text and not msg.reply_id and _command(db, user, msg.text, out):
             return user
         if user.is_registered:
             tpl = registration.active_template(db)

@@ -68,10 +68,11 @@ function CandidateCheckList({ selected, onChange }) {
  * Who a send goes to (always registered candidates only), with a live count of how many it reaches.
  * fixedSetId: for "haven't finished" on a question set page, the set is already known.
  */
-export default function AudiencePicker({ value, onChange, fixedSetId = null }) {
+export default function AudiencePicker({ value, onChange, fixedSetId = null, announcement = false }) {
   const [teams, setTeams] = useState(null);
   const [sets, setSets] = useState(null);
   const [count, setCount] = useState(null);
+  const [optedOut, setOptedOut] = useState(0);
   const set = (patch) => onChange({ ...value, ...patch });
 
   // Lists are loaded the first time their option is chosen.
@@ -87,7 +88,7 @@ export default function AudiencePicker({ value, onChange, fixedSetId = null }) {
   // Live count; an incomplete choice (no one picked yet) has no count.
   useEffect(() => {
     setCount(null);
-    const t = setTimeout(() => api.audienceCount(value).then((r) => setCount(r.count)).catch(() => setCount(null)), 250);
+    const t = setTimeout(() => api.audienceCount(value).then((r) => { setCount(r.count); setOptedOut(r.opted_out || 0); }).catch(() => setCount(null)), 250);
     return () => clearTimeout(t);
   }, [value]);
 
@@ -121,6 +122,7 @@ export default function AudiencePicker({ value, onChange, fixedSetId = null }) {
       )}
       <p className="muted small" aria-live="polite">
         {count === null ? "Choose who to send to." : `Reaches ${count} registered candidate${count === 1 ? "" : "s"}.`}
+        {announcement && count !== null && optedOut > 0 && ` ${optedOut} opted out and won't get it.`}
       </p>
     </div>
   );
