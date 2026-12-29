@@ -97,18 +97,9 @@ def _get(db: Session, set_id: str) -> QuestionSet:
 
 # ---------- sending ----------
 
-def _send(db: Session, qset: QuestionSet, kind: str, audience: AudienceIn, questions: list[dict] | None = None) -> dict:
-    """Start a background job sending questions of the set (default: all) to the audience, straight away: a new
-    set or a released question never waits behind an earlier unanswered one (see survey.py).
-
-    The participant's lock is held only while their delivery state changes, not during the WhatsApp call.
-    Anyone whose 24-hour window has closed gets the approved re-engagement template instead (if configured);
-    their questions are sent when they reply."""
-    questions = json.loads(qset.questions_json) if questions is None else questions
-    question_ids = [q["id"] for q in questions]
-    user_ids = audience_mod.resolve(db, audience)
-    set_id, pacing, label = qset.id, qset.pacing or "auto", f"{qset.title or 'Question set'} to {audience_mod.describe(audience)}"
-    db.commit()  # don't hold this request's connection while the workers send
+@jobs.sender("questions")
+def _question_sender(params: dict):
+    set_id, pacing, question_ids = params["set_id"], params["pacing"], params["question_ids"]
 
     def send_to(uid: int) -> str:
         with SessionLocal() as wdb:
@@ -116,6 +107,8 @@ def _send(db: Session, qset: QuestionSet, kind: str, audience: AudienceIn, quest
                 u = wdb.get(User, uid)
                 if u is None:
                     return outbound.FAILED
+                if wdb.get(QuestionSet, set_id) is None:
+                    return outbound.SKIPPED  # the set was deleted meanwhile
                 answered = set(wdb.scalars(
                     select(PollAnswer.question_id).where(PollAnswer.set_id == set_id, PollAnswer.user_id == uid)
                 ).all())
@@ -132,7 +125,24 @@ def _send(db: Session, qset: QuestionSet, kind: str, audience: AudienceIn, quest
                 return outbound.FAILED  # kept, and sent again when they next message us
             return outbound.SENT if in_window else outbound.OUTSIDE_WINDOW
 
-    return jobs.start(kind, label, user_ids, send_to)
+    return send_to, outbound.summarize
+
+
+def _send(db: Session, qset: QuestionSet, kind: str, audience: AudienceIn, questions: list[dict] | None = None) -> dict:
+    """Start a background job sending questions of the set (default: all) to the audience, straight away: a new
+    set or a released question never waits behind an earlier unanswered one (see survey.py).
+
+    The participant's lock is held only while their delivery state changes, not during the WhatsApp call.
+    Anyone whose 24-hour window has closed gets the approved re-engagement template instead (if configured);
+    their questions are sent when they reply."""
+    questions = json.loads(qset.questions_json) if questions is None else questions
+    question_ids = [q["id"] for q in questions]
+    user_ids = audience_mod.resolve(db, audience)
+    set_id, pacing, label = qset.id, qset.pacing or "auto", f"{qset.title or 'Question set'} to {audience_mod.describe(audience)}"
+    db.commit()  # don't hold this request's connection while the workers send
+
+    return jobs.start(kind, label, user_ids, "questions",
+                      {"set_id": set_id, "pacing": pacing, "question_ids": question_ids})
 
 
 @router.post("/broadcast")

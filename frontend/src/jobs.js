@@ -26,5 +26,6 @@ export function jobOutcome(job) {
   const parts = [`Sent on WhatsApp to ${job.sent} of ${plural(job.total, "candidate")}${job.failed ? ` (${job.failed} failed)` : ""}.`];
   if (job.via_template) parts.push(`${job.via_template} hadn't messaged in 24 hours: they got the reminder template and get the message when they reply.`);
   if (job.outside_window) parts.push(`${job.outside_window} haven't messaged in 24 hours and get it when they next do.`);
+  if (job.unconfirmed) parts.push(`${job.unconfirmed} of the failed were being sent when the server restarted and may have arrived.`);
   return { ok: !job.failed, text: parts.join(" ") };
 }

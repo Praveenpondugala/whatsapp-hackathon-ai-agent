@@ -286,9 +286,22 @@ class BroadcastJob(Base):
     total: Mapped[int] = mapped_column(Integer, default=0)
     done: Mapped[int] = mapped_column(Integer, default=0)
     result_json: Mapped[str] = mapped_column(Text, default="{}")  # outbound.summarize counts (+ names)
+    spec_json: Mapped[str | None] = mapped_column(Text, nullable=True)  # what to send, to resume after a restart
     error: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class BroadcastRecipient(Base):
+    """One participant of a running job (jobs.py). Removed when the job ends."""
+
+    __tablename__ = "broadcast_recipients"
+    __table_args__ = (UniqueConstraint("job_id", "user_id"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    job_id: Mapped[str] = mapped_column(ForeignKey("broadcast_jobs.id", ondelete="CASCADE"))
+    user_id: Mapped[int] = mapped_column(Integer)
+    outcome: Mapped[str | None] = mapped_column(String(16), nullable=True)  # None: not reached yet
 
 
 class Announcement(Base):

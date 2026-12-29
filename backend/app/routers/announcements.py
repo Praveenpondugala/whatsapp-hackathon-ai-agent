@@ -26,6 +26,35 @@ def audience_count(body: AudienceIn, db: Session = Depends(get_db)):
             "label": audience.describe(body)}
 
 
+@jobs.sender("announcement")
+def _announcement_sender(params: dict):
+    ann_id, optional = params["announcement_id"], params["optional"]
+
+    def send_to(uid: int) -> str:
+        with SessionLocal() as wdb:
+            ann_row = wdb.get(Announcement, ann_id)
+            with user_lock(wdb, uid):
+                u = wdb.get(User, uid)
+                if u is None or ann_row is None:
+                    return outbound.FAILED
+                if optional and u.opted_out_at is not None:
+                    return outbound.SKIPPED  # sent "stop updates" since the job was started
+                in_window = outbound.in_service_window(wdb, uid)
+                if not in_window and outbound.reengagement_template():
+                    announcements.keep_pending(u, ann_id)
+                    wdb.commit()
+                    return outbound.send_reengagement(wdb, u)
+            if announcements.send(wdb, u, ann_row, Outbox(bulk=True)):
+                return outbound.SENT if in_window else outbound.OUTSIDE_WINDOW
+            with user_lock(wdb, uid):
+                wdb.refresh(u)
+                announcements.keep_pending(u, ann_id)  # delivered when they next message us
+                wdb.commit()
+            return outbound.FAILED
+
+    return send_to, outbound.summarize
+
+
 def broadcast(db: Session, text: str, to: AudienceIn, label: str | None = None, optional: bool = False) -> dict:
     """Send a message to the audience in the background and return its job (also used for team feedback).
     Participants outside their 24-hour window get the re-engagement template (if configured) and the
@@ -42,28 +71,9 @@ def broadcast(db: Session, text: str, to: AudienceIn, label: str | None = None, 
     db.commit()
     ann_id = ann.id
 
-    def send_to(uid: int) -> str:
-        with SessionLocal() as wdb:
-            ann_row = wdb.get(Announcement, ann_id)
-            with user_lock(wdb, uid):
-                u = wdb.get(User, uid)
-                if u is None:
-                    return outbound.FAILED
-                in_window = outbound.in_service_window(wdb, uid)
-                if not in_window and outbound.reengagement_template():
-                    announcements.keep_pending(u, ann_id)
-                    wdb.commit()
-                    return outbound.send_reengagement(wdb, u)
-            if announcements.send(wdb, u, ann_row, Outbox(bulk=True)):
-                return outbound.SENT if in_window else outbound.OUTSIDE_WINDOW
-            with user_lock(wdb, uid):
-                wdb.refresh(u)
-                announcements.keep_pending(u, ann_id)  # delivered when they next message us
-                wdb.commit()
-            return outbound.FAILED
-
     label = label or f"“{ann.text.splitlines()[0][:LABEL_CHARS]}” to {audience.describe(to)}"
-    job = jobs.start(jobs.ANNOUNCEMENT, label, user_ids, send_to)
+    job = jobs.start(jobs.ANNOUNCEMENT, label, user_ids, "announcement",
+                     {"announcement_id": ann_id, "optional": optional})
     ann.job_id = job["id"]
     db.commit()
     return job
