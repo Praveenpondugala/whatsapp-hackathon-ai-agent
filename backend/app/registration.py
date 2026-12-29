@@ -71,7 +71,7 @@ DEFAULT_CONFIG: dict = {
         "summary_intro": "Please check your details:",
         "summary_question": "Is everything correct?",
         "confirmed": (
-            "🎉 Thanks for registering for {event}! We'll message you here when the hackathon goes live "
+            "🎉 Thanks for registering for {event}! We'll message you here when team formation opens "
             "so you can create or join a team. Meanwhile, feel free to ask me anything about the event."
         ),
         "cancelled": "Registration cancelled. Scan the QR code again to start over.",

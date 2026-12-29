@@ -150,8 +150,8 @@ export const usePrompt = () => useContext(UIContext).prompt;
  * App settings shared by all admins (stored on the server)            *
  * ------------------------------------------------------------------ */
 
-export const DEFAULT_APP_NAME = "Hackathon";
-export const DEFAULT_QR_MESSAGE = "Register for this hackathon";
+export const DEFAULT_APP_NAME = "Turnout";
+export const DEFAULT_QR_MESSAGE = "Register for this event";
 export const QR_MESSAGE_MAX = 200;
 
 const SettingsContext = createContext(null);

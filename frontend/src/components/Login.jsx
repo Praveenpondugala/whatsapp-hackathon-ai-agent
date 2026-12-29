@@ -67,8 +67,8 @@ export default function Login({ onLogin }) {
           <div className="login-company">
             <img src="/logo.svg" alt="" className="login-logo" />
             <div>
-              <strong className="login-company-name">Hackathon AI Agent</strong>
-              <span className="login-tagline">Runs your event on WhatsApp</span>
+              <strong className="login-company-name">Turnout</strong>
+              <span className="login-tagline">Event registration and engagement on WhatsApp</span>
             </div>
           </div>
           <h1>{eventName || appName}</h1>
@@ -84,7 +84,7 @@ export default function Login({ onLogin }) {
               </li>
             ))}
           </ul>
-          <p className="login-copy">WhatsApp Hackathon AI Agent</p>
+          <p className="login-copy">Turnout</p>
         </aside>
 
         <form className="login" onSubmit={submit} noValidate>

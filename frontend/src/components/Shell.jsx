@@ -17,38 +17,43 @@ import AnnouncementsPage from "../pages/AnnouncementsPage.jsx";
 import KnowledgeBasePage from "../pages/KnowledgeBasePage.jsx";
 import TestBotPage from "../pages/TestBotPage.jsx";
 
-// Sidebar, grouped by what the organiser is doing.
+// Sidebar sections; a section with more than one page shows them as tabs.
 const NAV = [
-  { group: "Overview", items: [{ key: "dashboard", label: "Dashboard", icon: "dashboard" }] },
+  { key: "overview", label: "Overview", icon: "dashboard", items: [{ key: "dashboard", label: "Overview" }] },
   {
-    group: "Event",
+    key: "people", label: "People", icon: "users",
     items: [
-      { key: "candidates", label: "Registered Candidates", icon: "users" },
-      { key: "teams", label: "Teams", icon: "teams" },
-      { key: "problems", label: "Problem Statements", icon: "form" },
-      { key: "golive", label: "Go Live", icon: "rocket" },
-      { key: "announcements", label: "Announcements", icon: "megaphone" },
+      { key: "candidates", label: "Registrations" },
+      { key: "teams", label: "Teams" },
+      { key: "problems", label: "Problem statements" },
     ],
   },
   {
-    group: "Questions",
+    key: "messages", label: "Messages", icon: "megaphone",
     items: [
-      { key: "questions", label: "Questions", icon: "questions" },
-      { key: "responses", label: "Responses", icon: "responses" },
-      { key: "leaderboard", label: "Leaderboard", icon: "trophy" },
+      { key: "announcements", label: "Announcements" },
+      { key: "golive", label: "Team formation" },
     ],
   },
   {
-    group: "WhatsApp bot",
+    key: "activities", label: "Activities", icon: "questions",
     items: [
-      { key: "templates", label: "Registration Template", icon: "form" },
-      { key: "knowledge", label: "Knowledge Base", icon: "book" },
-      { key: "tester", label: "Test Bot", icon: "chat" },
+      { key: "questions", label: "Questions" },
+      { key: "responses", label: "Responses" },
+      { key: "leaderboard", label: "Leaderboard" },
     ],
   },
-  { group: "Admin", items: [{ key: "settings", label: "Settings", icon: "settings" }] },
+  {
+    key: "assistant", label: "Assistant", icon: "chat",
+    items: [
+      { key: "templates", label: "Registration form" },
+      { key: "knowledge", label: "Knowledge base" },
+      { key: "tester", label: "Test bot" },
+    ],
+  },
+  { key: "admin", label: "Settings", icon: "settings", items: [{ key: "settings", label: "Settings" }] },
 ];
-const NAV_ITEMS = NAV.flatMap((g) => g.items.map((i) => ({ ...i, group: g.group })));
+const NAV_ITEMS = NAV.flatMap((g) => g.items.map((i) => ({ ...i, group: g.label })));
 
 const PAGES = {
   dashboard: DashboardPage,
@@ -117,8 +122,9 @@ export default function Shell({ onLogout }) {
 
   // The browser tab shows the page too.
   const current = NAV_ITEMS.find((n) => n.key === page);
+  const section = nav.find((g) => g.items.some((i) => i.key === page));
   useEffect(() => {
-    document.title = `${current?.label || "Dashboard"} · ${appName}`;
+    document.title = `${current?.label || "Overview"} · ${appName}`;
   }, [current, appName]);
 
   const Page = PAGES[page];
@@ -130,27 +136,22 @@ export default function Shell({ onLogout }) {
         <div className="brand">
           <img src="/logo.svg" alt="" className="brand-logo" />
           <div className="brand-text">
-            <strong>Hackathon AI Agent</strong>
+            <strong>Turnout</strong>
             <span title={eventName || appName}>{eventName || appName}</span>
           </div>
         </div>
 
         <nav>
           {nav.map((g) => (
-            <div className="nav-group" key={g.group}>
-              <span className="nav-group-label">{g.group}</span>
-              {g.items.map((n) => (
-                <button
-                  key={n.key}
-                  className={`nav-item ${page === n.key ? "active" : ""}`}
-                  onClick={() => go(n.key)}
-                  aria-current={page === n.key ? "page" : undefined}
-                >
-                  <span className="nav-icon"><Icon name={n.icon} /></span>
-                  {n.label}
-                </button>
-              ))}
-            </div>
+            <button
+              key={g.key}
+              className={`nav-item ${section?.key === g.key ? "active" : ""}`}
+              onClick={() => go(g.items[0].key)}
+              aria-current={section?.key === g.key ? "page" : undefined}
+            >
+              <span className="nav-icon"><Icon name={g.icon} /></span>
+              {g.label}
+            </button>
           ))}
         </nav>
 
@@ -172,17 +173,8 @@ export default function Shell({ onLogout }) {
           <button className="icon-btn menu-btn" onClick={() => setMenuOpen(true)} aria-label="Open menu">
             <Icon name="menu" size={20} />
           </button>
-          <nav className="crumbs" aria-label="Breadcrumb">
-            <span>{current?.group}</span>
-            <span className="crumb-sep" aria-hidden>/</span>
-            <strong>{current?.label}</strong>
-          </nav>
+          <strong className="topbar-title">{section?.label}</strong>
           <span className="spacer" />
-          {eventName && (
-            <span className="event-pill" title="Event name (change it in Settings)">
-              <span className="dot" aria-hidden /> {eventName}
-            </span>
-          )}
           {page !== "tester" && (
             <button className="btn small topbar-action" onClick={() => go("tester")} title="Try the WhatsApp bot without sending real messages">
               <Icon name="chat" size={16} /> <span>Test bot</span>
@@ -211,6 +203,15 @@ export default function Shell({ onLogout }) {
             <b>Read-only demo.</b> Browse every page, chat with the bot in <b>Test Bot</b> and try the <b>Knowledge base</b>{" "}
             playground. Changes are blocked. Source code and setup steps are in the project's GitHub README.
           </div>
+        )}
+        {section?.items.length > 1 && (
+          <nav className="section-tabs" aria-label={section.label}>
+            {section.items.map((i) => (
+              <button key={i.key} className={page === i.key ? "on" : ""} onClick={() => go(i.key)} aria-current={page === i.key ? "page" : undefined}>
+                {i.label}
+              </button>
+            ))}
+          </nav>
         )}
         {/* One page failing shows an error card here; the sidebar keeps working. Navigating resets it. */}
         <ErrorBoundary resetKey={page}>

@@ -427,7 +427,7 @@ function Preview({ config, call }) {
       </div>
       <div className="chat">
         {!log.length && (
-          <button className="btn primary" onClick={() => send("Register for this hackathon")}>▶ Start as a candidate</button>
+          <button className="btn primary" onClick={() => send("Register for this event")}>▶ Start as a candidate</button>
         )}
         {log.map((m, i) => (
           <div key={i} className={`bubble ${m.me ? "me" : "bot"}`}>

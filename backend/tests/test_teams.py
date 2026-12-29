@@ -26,7 +26,7 @@ def create_team(client, user, name="Code Crushers") -> str:
 
 def test_team_buttons_do_nothing_before_going_live(leader):
     leader.say("", "team|create")
-    assert "opens when the hackathon goes live" in leader.text()
+    assert "Team formation opens soon" in leader.text()
 
 
 def test_go_live_pushes_buttons_to_registered_without_team(client, leader, wa):
@@ -148,7 +148,7 @@ def test_closing_team_formation(client, leader):
     go_live(client)
     assert client.delete("/api/admin/live").json()["live"] is False
     leader.say("", "team|join")
-    assert "opens when the hackathon goes live" in leader.text()
+    assert "Team formation opens soon" in leader.text()
 
 
 def test_team_size_validation(client):

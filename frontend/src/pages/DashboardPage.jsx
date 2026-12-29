@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { QRCodeCanvas, QRCodeSVG } from "qrcode.react";
 import { api } from "../api.js";
-import useQuestionSets from "../hooks/useQuestionSets.js";
 import { DEFAULT_QR_MESSAGE, QR_MESSAGE_MAX, useAppSettings, useRunner } from "../ui.jsx";
 import { DeliveryDonut, Meter, RegistrationTrend } from "../components/DashboardCharts.jsx";
 import { plural } from "../store.js";
@@ -15,7 +14,7 @@ function nextSteps(s) {
   if (!s.whatsapp_configured) steps.push({ text: "Connect WhatsApp so participants can message the bot.", page: "settings", action: "Open Settings" });
   if (!s.active_template) steps.push({ text: "Registration is closed: no registration template is active.", page: "templates", action: "Open templates" });
   if (s.problem_proposals) steps.push({ text: `${plural(s.problem_proposals, "problem statement")} proposed by teams ${s.problem_proposals === 1 ? "is" : "are"} waiting for your approval.`, page: "problems", action: "Review" });
-  if (!s.live && s.registered) steps.push({ text: `${plural(s.registered, "person")} registered. Go live when you're ready to start team formation.`, page: "golive", action: "Go live" });
+  if (!s.live && s.registered) steps.push({ text: `${s.registered === 1 ? "1 person" : `${s.registered} people`} registered. Go live when you're ready to start team formation.`, page: "golive", action: "Go live" });
   if (s.live && s.without_team) steps.push({ text: `${plural(s.without_team, "registered person")} ${s.without_team === 1 ? "has" : "have"} no team yet.`, page: "golive", action: "Send a reminder" });
   if (teamsWithout > 0) steps.push({ text: `${plural(teamsWithout, "team")} ${teamsWithout === 1 ? "has" : "have"} no problem statement.`, page: "problems", action: leadersChoose(s.problem_mode) ? "Ask leaders" : "Assign" });
   if (!s.documents) steps.push({ text: "Upload documents so the bot can answer participants' questions.", page: "knowledge", action: "Add documents" });
@@ -54,8 +53,6 @@ export default function DashboardPage({ go, onLogout }) {
     const t = setInterval(load, 15000);
     return () => clearInterval(t);
   }, []);
-  const { sets: questions, loading: setsLoading } = useQuestionSets({ onAuthError: onLogout });
-
   const digits = number.replace(/\D/g, "");
   const QR_MESSAGE = storedMessage.trim() || DEFAULT_QR_MESSAGE;
   const qrUrl = digits ? `https://wa.me/${digits}?text=${encodeURIComponent(QR_MESSAGE)}` : "";
@@ -64,14 +61,18 @@ export default function DashboardPage({ go, onLogout }) {
     <div className="page">
       <div className="page-head dash-head">
         <div>
-          <h2>Welcome back 👋</h2>
-          <p className="muted small">Here's how {settings.event_name || settings.app_name} is going.</p>
+          <h2>{settings.event_name || settings.app_name}</h2>
+          <p className="muted small">{stats?.live ? "Team formation is open" : "Registration and engagement on WhatsApp"}</p>
         </div>
         <span className="spacer" />
-        <button className="btn" onClick={() => go("candidates")}>View candidates</button>
-        <button className="btn" onClick={() => go("golive")}>Go Live</button>
-        <button className="btn primary" onClick={() => go("questions")}>+ New question set</button>
+        <button className="btn primary" onClick={() => go("announcements")}>Send announcement</button>
       </div>
+      <section className="stats">
+        <Stat label="Registered" value={stats ? stats.registered : "…"} onClick={() => go("candidates")} />
+        <Stat label="Teams" value={stats?.teams ?? "…"} onClick={() => go("teams")} />
+        <Stat label="Documents" value={stats?.documents ?? "…"} onClick={() => go("knowledge")} />
+      </section>
+      {stats && <NextSteps stats={stats} go={go} />}
       <div className="dash-grid">
         <section className="card qr-card">
           <h2>Scan to register</h2>
@@ -91,29 +92,19 @@ export default function DashboardPage({ go, onLogout }) {
           </button>
         </section>
 
-        <section className="stats">
-          <Stat label="Registered candidates" value={stats ? stats.registered : "…"} onClick={() => go("candidates")} />
-          <Stat
-            label={stats?.live ? `Live · ${stats.without_team} without a team` : "Team formation (go live)"}
-            value={stats ? (stats.live ? "🟢 Live" : "Not live") : "…"}
-            onClick={() => go("golive")}
-          />
-          <Stat label="Teams" value={stats?.teams ?? "…"} onClick={() => go("teams")} />
-          <Stat label="Knowledge base documents" value={stats?.documents ?? "…"} onClick={() => go("knowledge")} />
-          <Stat label="Active template" value={stats ? stats.active_template || "None (closed)" : "…"} onClick={() => go("templates")} />
-          <Stat label="Draft question sets" value={setsLoading ? "…" : questions.filter((q) => q.status === "draft").length} onClick={() => go("questions")} />
-          <Stat label="Sent question sets" value={setsLoading ? "…" : questions.filter((q) => q.status === "sent").length} onClick={() => go("questions")} />
-        </section>
+        {stats && (
+          <div className="dash-side">
+            <section className="card meters">
+              <h3>Progress</h3>
+              <Meter label="Registered people in a team" value={stats.registered - stats.without_team} total={stats.registered} onClick={() => go("teams")} />
+              <Meter label="Teams with a problem statement" value={stats.teams_with_problem} total={stats.teams} onClick={() => go("problems")} />
+            </section>
+            <RegistrationTrend days={stats.registrations_by_day} />
+          </div>
+        )}
       </div>
       {stats && (
         <div className="dash-insights">
-          <NextSteps stats={stats} go={go} />
-          <section className="card meters">
-            <h3>Progress</h3>
-            <Meter label="Registered people in a team" value={stats.registered - stats.without_team} total={stats.registered} onClick={() => go("teams")} />
-            <Meter label="Teams with a problem statement" value={stats.teams_with_problem} total={stats.teams} onClick={() => go("problems")} />
-          </section>
-          <RegistrationTrend days={stats.registrations_by_day} />
           <DeliveryDonut delivery={stats.delivery} />
         </div>
       )}
@@ -210,10 +201,10 @@ function QrShare({ url, digits }) {
   };
 
   const share = async () => {
-    const text = `Register for the hackathon on WhatsApp: ${url}`;
+    const text = `Register on WhatsApp: ${url}`;
     if (navigator.share) {
       try {
-        await navigator.share({ title: "Hackathon registration", text: "Register for the hackathon on WhatsApp", url });
+        await navigator.share({ title: "Event registration", text: "Register on WhatsApp", url });
       } catch {
         /* cancelled */
       }

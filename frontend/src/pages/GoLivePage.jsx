@@ -69,7 +69,7 @@ export default function GoLivePage({ go, onLogout }) {
         <section className="card">
           <div className="live-status">
             <span className={`live-dot ${live.live ? "on" : ""}`} />
-            <h3 style={{ margin: 0 }}>{live.live ? "Hackathon is live" : "Not live yet"}</h3>
+            <h3 style={{ margin: 0 }}>{live.live ? "Team formation is open" : "Not live yet"}</h3>
             {live.live && live.since && <span className="muted small">since {fmtDate(live.since)}</span>}
           </div>
           <p className="muted small">

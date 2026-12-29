@@ -1,9 +1,11 @@
-# WhatsApp Hackathon AI Agent
+# Turnout
+
+**Event registration and engagement on WhatsApp.**
 
 [![CI](https://github.com/Praveenpondugala/whatsapp-hackathon-ai-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/Praveenpondugala/whatsapp-hackathon-ai-agent/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-An AI agent that runs a whole hackathon over WhatsApp, with a React dashboard for the organisers. Participants register, form teams, pick problem statements, answer surveys and ask questions about the event, all in a chat. Organisers manage everything from one dashboard.
+An AI agent that runs an event over WhatsApp, with a React dashboard for the organisers. It started with hackathons, and teams and problem statements are built in. Participants register, form teams, pick problem statements, answer surveys and ask questions about the event, all in a chat. Organisers manage everything from one dashboard.
 
 I built it to handle a real event of around 250 participants messaging at once, so it covers the unglamorous parts too: rate limits, retries, role-based access, an audit log and CI.
 
