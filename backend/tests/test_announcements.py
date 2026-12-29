@@ -98,7 +98,7 @@ def test_interrupted_jobs_are_marked_at_startup(client, people):
     with SessionLocal() as db:
         db.add(BroadcastJob(id="stuck1", kind=jobs.ANNOUNCEMENT, status=jobs.RUNNING, total=5))
         db.commit()
-    jobs.mark_interrupted()
+    jobs.resume()  # no saved send instructions: it can't carry on
     assert client.get("/api/admin/jobs/stuck1").json()["status"] == "interrupted"
 
 
@@ -107,3 +107,35 @@ def test_duplicate_titles_after_the_cut_are_made_distinct():
 
     titles = whatsapp.clip_unique(["Machine learning track", "Machine learning tracks", "Web"], whatsapp.BUTTON_TITLE_MAX)
     assert len(set(titles)) == 3 and all(len(t) <= whatsapp.BUTTON_TITLE_MAX for t in titles)
+
+
+def test_a_send_cut_short_by_a_restart_carries_on(client, people, wa):
+    import json
+
+    from sqlalchemy import select
+
+    from app import jobs
+    from app.db import Announcement, BroadcastJob, BroadcastRecipient, User
+
+    with SessionLocal() as db:
+        ids = db.scalars(select(User.id).where(User.registered_at.is_not(None)).order_by(User.id)).all()
+        ann = Announcement(text="Lunch is served", audience_json="{}")
+        db.add(ann)
+        db.flush()
+        spec = {"task": "announcement", "params": {"announcement_id": ann.id, "optional": True}}
+        db.add(BroadcastJob(id="cut1", kind=jobs.ANNOUNCEMENT, status=jobs.RUNNING, total=len(ids), spec_json=json.dumps(spec)))
+        db.flush()
+        # The first was done, the second was being sent when the server stopped, the rest were waiting.
+        for i, uid in enumerate(ids):
+            db.add(BroadcastRecipient(job_id="cut1", user_id=uid, outcome={0: "sent", 1: jobs.SENDING}.get(i)))
+        db.commit()
+    before = len(wa.bulk)
+
+    jobs.resume()
+
+    job = client.get("/api/admin/jobs/cut1").json()
+    assert job["status"] == "done" and job["done"] == len(ids)
+    assert job["sent"] == len(ids) - 1 and job["unconfirmed"] == 1 and job["failed"] == 1
+    assert len(wa.bulk) - before == len(ids) - 2  # nobody already reached or in flight is sent to again
+    with SessionLocal() as db:
+        assert db.scalars(select(BroadcastRecipient)).all() == []

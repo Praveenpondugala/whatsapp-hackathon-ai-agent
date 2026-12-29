@@ -48,7 +48,7 @@ async def lifespan(_: FastAPI):
             .values(status="failed", error="Interrupted by a server restart. Re-index it, or upload it again.")
         )
         db.commit()
-    jobs.mark_interrupted()  # broadcasts a previous process was running can't resume
+    jobs.resume()  # carry on with broadcasts a previous process was running
     inbox.replay()  # messages acknowledged but not handled before the last stop
     threading.Thread(target=rag.warm_up, daemon=True).start()  # load the embedding model early
     yield

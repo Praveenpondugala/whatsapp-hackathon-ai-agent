@@ -133,15 +133,8 @@ def reject_proposal(problem_id: int, body: ProblemRejectIn, db: Session = Depend
     return {"job": job}
 
 
-@router.post("/problem-statements/ask", status_code=202)
-def ask_leaders(db: Session = Depends(get_db)):
-    """Send the choice (or the proposal prompt) on WhatsApp to every team leader whose team has no problem statement."""
-    if teams.problem_mode(db) == teams.ADMIN_ASSIGNS:
-        raise HTTPException(400, "Leaders don't choose while organisers assign problem statements. Change how teams get one first.")
-    leader_ids = db.scalars(select(User.id).join(Team, User.team_id == Team.id).where(
-        User.is_leader, User.registered_at.is_not(None), Team.problem_statement_id.is_(None)).order_by(User.id)).all()
-    db.commit()  # don't hold this request's connection while the workers send
-
+@jobs.sender("problem_ask")
+def _problem_ask_sender(params: dict):
     def ask(uid: int) -> str:
         with SessionLocal() as wdb, user_lock(wdb, uid):
             u = wdb.get(User, uid)
@@ -152,7 +145,19 @@ def ask_leaders(db: Session = Depends(get_db)):
             wdb.commit()
             return outbound.send_bulk(wdb, u, message)
 
-    return jobs.start(jobs.PROBLEM_ASK, "Problem statement choice to team leaders", leader_ids, ask)
+    return ask, outbound.summarize
+
+
+@router.post("/problem-statements/ask", status_code=202)
+def ask_leaders(db: Session = Depends(get_db)):
+    """Send the choice (or the proposal prompt) on WhatsApp to every team leader whose team has no problem statement."""
+    if teams.problem_mode(db) == teams.ADMIN_ASSIGNS:
+        raise HTTPException(400, "Leaders don't choose while organisers assign problem statements. Change how teams get one first.")
+    leader_ids = db.scalars(select(User.id).join(Team, User.team_id == Team.id).where(
+        User.is_leader, User.registered_at.is_not(None), Team.problem_statement_id.is_(None)).order_by(User.id)).all()
+    db.commit()  # don't hold this request's connection while the workers send
+
+    return jobs.start(jobs.PROBLEM_ASK, "Problem statement choice to team leaders", leader_ids, "problem_ask", {})
 
 
 # ---------- per team ----------

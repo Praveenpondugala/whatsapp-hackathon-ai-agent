@@ -279,28 +279,36 @@ def _push_team_choice(db: Session, kind: str) -> dict:
         select(User.id).where(User.registered_at.is_not(None), User.team_id.is_(None)).order_by(User.id)
     ).all()
     db.commit()  # don't hold this request's connection while the workers send
-    names: dict[int, str] = {}
+    return jobs.start(kind, "Create / join team message to participants without a team", user_ids,
+                      "team_choice", {"text": text})
+
+
+@jobs.sender("team_choice")
+def _team_choice_sender(params: dict):
+    text = params["text"]
 
     def push(uid: int) -> str:
         with SessionLocal() as wdb, user_lock(wdb, uid):
             u = wdb.get(User, uid)
             if u is None or u.team_id is not None or not u.is_registered:
                 return outbound.SKIPPED  # joined a team in the meantime
-            names[uid] = u.name or whatsapp.mask(u.phone)
             u.awaiting = None  # start at the create / join choice
             wdb.commit()
             return outbound.send_bulk(wdb, u, teams.buttons_msg(text))
 
     def finish(ids: list, results: list) -> dict:
         def listed(outcome: str) -> list[str]:
-            return [names.get(uid, f"participant #{uid}") for uid, r in zip(ids, results, strict=False) if (r or outbound.FAILED) == outcome]
+            uids = [uid for uid, r in zip(ids, results, strict=False) if (r or outbound.FAILED) == outcome][:NAMES_SHOWN]
+            with SessionLocal() as wdb:
+                users = [(uid, wdb.get(User, uid)) for uid in uids]
+                return [(u.name or whatsapp.mask(u.phone)) if u else f"participant #{uid}" for uid, u in users]
         return {
             **outbound.summarize(ids, results),
-            "failed_names": listed(outbound.FAILED)[:NAMES_SHOWN],
-            "outside_window_names": listed(outbound.OUTSIDE_WINDOW)[:NAMES_SHOWN],
+            "failed_names": listed(outbound.FAILED),
+            "outside_window_names": listed(outbound.OUTSIDE_WINDOW),
         }
 
-    return jobs.start(kind, "Create / join team message to participants without a team", user_ids, push, finish)
+    return push, finish
 
 
 @router.get("/live")
