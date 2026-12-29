@@ -713,54 +713,54 @@ td.actions .btn + .btn { margin-left: 0.35rem; }
 .chips { display: inline-flex; flex-wrap: wrap; gap: 0.25rem; }
 .chip { background: var(--primary-soft); color: var(--primary-dark); border-radius: 999px; padding: 0.1rem 0.55rem; font-size: 0.8rem; font-weight: 600; white-space: nowrap; }
 
-/* ---------- sign-in page (navy #134E4A, teal #0D9488) ---------- */
+/* ---------- sign-in page (dark teal #134E4A, teal #0D9488) ---------- */
 .login-wrap {
-  --rg-navy: #134e4a; --rg-navy-dark: #0b3b38; --rg-orange: #0d9488; --rg-orange-soft: #e0f2ef;
+  --login-primary: #134e4a; --login-primary-dark: #0b3b38; --login-accent: #0d9488; --login-accent-soft: #e0f2ef;
   background: radial-gradient(900px 500px at 0% 0%, #e0f2ef 0%, transparent 60%),
     radial-gradient(900px 500px at 100% 100%, #e3e9f3 0%, transparent 60%), #f6f7fa;
 }
 .login-shell {
   width: 100%; max-width: 920px; display: grid; grid-template-columns: 1.05fr 1fr;
-  background: #fff; border-radius: 20px; overflow: hidden; box-shadow: 0 20px 60px rgb(23 50 90 / 0.18);
+  background: #fff; border-radius: 20px; overflow: hidden; box-shadow: 0 20px 60px rgb(19 78 74 / 0.18);
 }
 .login-side {
   position: relative; overflow: hidden; padding: 2.5rem 2.25rem; display: flex; flex-direction: column; gap: 0.5rem;
-  background: linear-gradient(155deg, var(--rg-navy) 0%, var(--rg-navy-dark) 100%); color: #fff;
+  background: linear-gradient(155deg, var(--login-primary) 0%, var(--login-primary-dark) 100%); color: #fff;
 }
-.login-side::after { /* the logo's orange ring, as a background accent */
+.login-side::after { /* a teal ring, as a background accent */
   content: ""; position: absolute; width: 240px; height: 240px; right: -130px; bottom: -130px;
-  border: 18px solid var(--rg-orange); border-radius: 50%; opacity: 0.9; pointer-events: none;
+  border: 18px solid var(--login-accent); border-radius: 50%; opacity: 0.9; pointer-events: none;
 }
 .login-company { display: flex; align-items: center; gap: 0.85rem; margin-bottom: 1.6rem; }
 .login-logo { width: 64px; height: 64px; border-radius: 50%; background: #fff; padding: 2px; box-shadow: 0 4px 14px rgb(0 0 0 / 0.25); }
 .login-company > div { display: flex; flex-direction: column; }
 .login-company-name { font-size: 1.15rem; letter-spacing: 0.01em; }
-.login-tagline { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--rg-orange); font-weight: 700; }
+.login-tagline { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--login-accent); font-weight: 700; }
 .login-side h1 { font-size: 1.75rem; line-height: 1.2; letter-spacing: -0.02em; margin: 0; color: #fff; }
 .login-event { margin: 0; font-size: 0.92rem; color: rgba(255, 255, 255, 0.75); }
 .login-highlights { list-style: none; padding: 0; margin: 1.6rem 0 0; display: flex; flex-direction: column; gap: 1.1rem; position: relative; z-index: 1; }
 .login-highlights li { display: flex; gap: 0.8rem; align-items: flex-start; }
 .login-highlights li > span:last-child { display: flex; flex-direction: column; gap: 0.15rem; }
 .login-highlights .muted { color: rgba(255, 255, 255, 0.75); }
-.login-hl-icon { width: 36px; height: 36px; flex: none; border-radius: 10px; background: rgba(243, 130, 42, 0.14); color: var(--rg-orange); display: grid; place-items: center; }
+.login-hl-icon { width: 36px; height: 36px; flex: none; border-radius: 10px; background: rgba(13, 148, 136, 0.14); color: var(--login-accent); display: grid; place-items: center; }
 .login-copy { margin: auto 0 0; padding-top: 2rem; font-size: 0.75rem; color: rgba(255, 255, 255, 0.55); position: relative; z-index: 1; }
 .login-shell .login { max-width: none; padding: 2.75rem 2.5rem; box-shadow: none; border: 0; border-radius: 0; justify-content: center; gap: 1.05rem; background: #fff; }
-.login-shell .login h2 { margin: 0; font-size: 1.5rem; color: var(--rg-navy); }
+.login-shell .login h2 { margin: 0; font-size: 1.5rem; color: var(--login-primary); }
 .login-shell .login p { margin: 0.25rem 0 0; }
-.login-shell .login input:focus { border-color: var(--rg-orange); box-shadow: 0 0 0 3px rgb(13 148 136 / 0.2); outline: none; }
-.login-shell .login .btn.primary { background: var(--rg-navy); border-color: var(--rg-navy); padding: 0.7rem; }
-.login-shell .login .btn.primary:hover:not(:disabled) { background: var(--rg-navy-dark); }
+.login-shell .login input:focus { border-color: var(--login-accent); box-shadow: 0 0 0 3px rgb(13 148 136 / 0.2); outline: none; }
+.login-shell .login .btn.primary { background: var(--login-primary); border-color: var(--login-primary); padding: 0.7rem; }
+.login-shell .login .btn.primary:hover:not(:disabled) { background: var(--login-primary-dark); }
 .login-error { background: #fdecec; color: var(--danger); border: 1px solid #f5c2c2; border-radius: 10px; padding: 0.6rem 0.75rem; font-size: 0.9rem; }
 .password-box { position: relative; display: flex; }
 .password-box input { flex: 1; padding-right: 4.2rem; }
 .password-toggle {
   position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
-  border: 0; background: transparent; color: var(--rg-navy); font-weight: 600; font-size: 0.82rem; cursor: pointer; padding: 0.3rem 0.5rem; border-radius: 6px;
+  border: 0; background: transparent; color: var(--login-primary); font-weight: 600; font-size: 0.82rem; cursor: pointer; padding: 0.3rem 0.5rem; border-radius: 6px;
 }
-.password-toggle:hover { background: var(--rg-orange-soft); }
+.password-toggle:hover { background: var(--login-accent-soft); }
 .caps-warning { font-weight: 500; font-size: 0.8rem; color: #b45309; }
 .login .login-remember { display: flex; flex-direction: row; justify-content: flex-start; align-items: center; gap: 0.5rem; font-size: 0.88rem; cursor: pointer; }
-.login .login-remember input { width: 16px; height: 16px; margin: 0; accent-color: var(--rg-orange); }
+.login .login-remember input { width: 16px; height: 16px; margin: 0; accent-color: var(--login-accent); }
 .login-submit { display: inline-flex; justify-content: center; align-items: center; gap: 0.5rem; }
 .login-help { text-align: center; }
 .spinner { width: 14px; height: 14px; border: 2px solid rgba(255, 255, 255, 0.45); border-top-color: #fff; border-radius: 50%; animation: spin 0.7s linear infinite; }
@@ -774,7 +774,7 @@ td.actions .btn + .btn { margin-left: 0.35rem; }
   .login-shell .login { padding: 1.75rem 1.5rem; }
 }
 
-/* ================= Theme (navy #134E4A, teal #0D9488) ================= */
+/* ================= Theme (dark teal #134E4A, teal #0D9488) ================= */
 :root {
   --bg: #f5f6f9;
   --text: #0f1b2d;
