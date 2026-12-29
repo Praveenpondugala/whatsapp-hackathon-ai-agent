@@ -154,17 +154,6 @@ export default function Shell({ onLogout }) {
             </button>
           ))}
         </nav>
-
-        <div className="sidebar-user">
-          <span className="avatar" aria-hidden>{initial}</span>
-          <span className="sidebar-user-text">
-            <strong>{user}</strong>
-            <span>Administrator</span>
-          </span>
-          <button className="icon-btn" onClick={onLogout} title="Log out" aria-label="Log out">
-            <Icon name="logout" />
-          </button>
-        </div>
       </aside>
       {menuOpen && <div className="sidebar-backdrop" onClick={() => setMenuOpen(false)} />}
 

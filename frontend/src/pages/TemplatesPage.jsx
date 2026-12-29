@@ -149,7 +149,7 @@ export default function TemplatesPage({ onLogout }) {
   return (
     <div className="page">
       <div className="page-head">
-        <h2>Registration Template</h2>
+        <h2>Registration form</h2>
         {notice && <span className="notice">{notice}</span>}
         <span className="spacer" />
         <button className="btn" onClick={() => createNew(null)}>+ New template</button>

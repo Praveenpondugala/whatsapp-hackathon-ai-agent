@@ -60,7 +60,7 @@ export default function AnnouncementsPage({ onLogout }) {
               </div>
               <AudiencePicker value={audience} onChange={setAudience} announcement />
               <div>
-                <button className="btn primary" disabled={!body || sending} onClick={send}>📣 Send announcement</button>
+                <button className="btn primary" disabled={!body || sending} onClick={send}>Send announcement</button>
               </div>
             </div>
             <div className="q-preview">

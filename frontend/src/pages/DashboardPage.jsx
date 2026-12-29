@@ -26,7 +26,7 @@ function NextSteps({ stats, go }) {
   return (
     <section className="card next-steps">
       <h3>Next steps</h3>
-      {!steps.length ? <p className="muted">✅ All set. Nothing needs your attention right now.</p> : (
+      {!steps.length ? <p className="muted">All set. Nothing needs your attention right now.</p> : (
         <ol>
           {steps.map((s) => (
             <li key={s.text}>
@@ -130,7 +130,7 @@ function QrMessageEditor({ value, onSave, digits }) {
           Opens WhatsApp chat with <span className="mono">+{digits}</span> with this message pre-filled:
         </p>
         <div className="qr-message-text">“{value}”</div>
-        <button className="btn small" onClick={() => (setDraft(value), setEditing(true))}>✏️ Edit message</button>
+        <button className="btn small" onClick={() => (setDraft(value), setEditing(true))}>Edit message</button>
       </div>
     );
 
@@ -216,8 +216,8 @@ function QrShare({ url, digits }) {
   return (
     <div className="qr-share">
       <div className="qr-actions">
-        <button className="btn small" onClick={downloadPng}>⬇ PNG</button>
-        <button className="btn small" onClick={downloadSvg}>⬇ SVG</button>
+        <button className="btn small" onClick={downloadPng}>PNG</button>
+        <button className="btn small" onClick={downloadSvg}>SVG</button>
       </div>
       <div className="qr-link">
         <input id="qr-link" readOnly value={url} onFocus={(e) => e.target.select()} aria-label="Registration link" />

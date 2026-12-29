@@ -315,28 +315,28 @@ export default function QuestionsPage({ onLogout }) {
                   <div className="set-card-actions">
                     {s.status === "draft" ? (
                       <>
-                        <button className="btn small" onClick={() => openEditor(s)} disabled={!!pending}>✏️ Edit</button>
+                        <button className="btn small" onClick={() => openEditor(s)} disabled={!!pending}>Edit</button>
                         <button className="btn small primary" onClick={() => sendDraft(s)} disabled={!!pending}>
-                          {busy(s) ? "Working…" : "📤 Send…"}
+                          {busy(s) ? "Working…" : "Send…"}
                         </button>
-                        <button className="btn small" onClick={() => reuse(s)} disabled={!!pending} title="Make a copy of this draft">⧉ Duplicate</button>
+                        <button className="btn small" onClick={() => reuse(s)} disabled={!!pending} title="Make a copy of this draft">Duplicate</button>
                       </>
                     ) : (
                       <>
                         {manualOpen && (
                           <button className="btn small primary" onClick={() => releaseNext(s)} disabled={!!pending}>
-                            {busy(s) ? "Sending…" : `📤 Send question ${s.released + 1}…`}
+                            {busy(s) ? "Sending…" : `Send question ${s.released + 1}…`}
                           </button>
                         )}
                         <button className={`btn small ${manualOpen ? "" : "primary"}`} onClick={() => setView({ mode: "responses", id: s.id })}>
-                          📊 Responses ({s.respondents})
+                          Responses ({s.respondents})
                         </button>
                         <button className="btn small" onClick={() => setView({ mode: "byQuestion", id: s.id })}>Answers by question</button>
                         <button className="btn small" onClick={() => resend(s)} disabled={!!pending} title="Send the questions sent so far to candidates who don't have them yet">
-                          📨 Send to more…
+                          Send to more…
                         </button>
                         <button className="btn small" onClick={() => reuse(s)} disabled={!!pending} title="Copy these questions into a new draft to send again">
-                          {busy(s) ? "Copying…" : "♻️ Reuse"}
+                          {busy(s) ? "Copying…" : "Reuse"}
                         </button>
                       </>
                     )}

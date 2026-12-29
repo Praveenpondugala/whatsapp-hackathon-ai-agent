@@ -65,7 +65,7 @@ export default function ResponsesPage({ onLogout }) {
           {answers.length} answer{answers.length === 1 ? "" : "s"} from {people} candidate{people === 1 ? "" : "s"} · updates every 15s
         </span>
         <span className="spacer" />
-        <button className="btn small" onClick={exportCsv} disabled={!shown.some((g) => g.people.length)}>⬇ Export CSV</button>
+        <button className="btn small" onClick={exportCsv} disabled={!shown.some((g) => g.people.length)}>Export CSV</button>
         <button className="btn small" onClick={reload}>Refresh</button>
       </div>
 

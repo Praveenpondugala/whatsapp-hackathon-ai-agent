@@ -53,14 +53,14 @@ export default function GoLivePage({ go, onLogout }) {
   const dirty = message !== live.message;
 
   const goLive = async () => {
-    if (!(await confirm({ title: "Go live?", message: `The message will be sent on WhatsApp to ${live.without_team} registered participant(s) without a team.`, confirmLabel: "🚀 Go live" }))) return;
+    if (!(await confirm({ title: "Go live?", message: `The message will be sent on WhatsApp to ${live.without_team} registered participant(s) without a team.`, confirmLabel: "Go live" }))) return;
     run(() => api.goLive(message));
   };
 
   return (
     <div className="page">
       <div className="page-head">
-        <h2>Go Live</h2>
+        <h2>Team formation</h2>
         <span className="muted small">Phase 2: team formation</span>
       </div>
       {error && <div className="error">{error}</div>}
@@ -84,7 +84,7 @@ export default function GoLivePage({ go, onLogout }) {
           <div className="composer-actions" style={{ justifyContent: "flex-start", gap: "0.5rem", flexWrap: "wrap" }}>
             {!live.live ? (
               <button className="btn primary" disabled={busy || !live.whatsapp_configured} onClick={goLive}>
-                🚀 Go live &amp; send to {live.without_team}
+                Go live &amp; send to {live.without_team}
               </button>
             ) : (
               <>
@@ -109,13 +109,13 @@ export default function GoLivePage({ go, onLogout }) {
           {isRunning(result) && <JobProgress job={result} />}
           {result && !isRunning(result) && (
             <div className="callout push-result">
-              <span>✅ Sent: <b>{result.sent}</b></span>
-              {result.via_template > 0 && <span>📨 Via template: <b>{result.via_template}</b></span>}
-              <span>❌ Failed: <b>{result.failed}</b></span>
+              <span>Sent: <b>{result.sent}</b></span>
+              {result.via_template > 0 && <span>Via template: <b>{result.via_template}</b></span>}
+              <span>Failed: <b>{result.failed}</b></span>
               {result.failed > 0 && <span className="muted small">{(result.failed_names || []).join(", ")}</span>}
               {result.outside_window > 0 && (
                 <span className="muted small">
-                  ⚠️ <b>{result.outside_window}</b> haven't messaged in the last 24 hours, so WhatsApp will probably not
+                  <b>{result.outside_window}</b> haven't messaged in the last 24 hours, so WhatsApp will probably not
                   deliver to them: {(result.outside_window_names || []).join(", ")}
                   {result.outside_window > (result.outside_window_names || []).length ? " …" : ""}. Ask them to send any
                   message to the bot, then tap Remind.

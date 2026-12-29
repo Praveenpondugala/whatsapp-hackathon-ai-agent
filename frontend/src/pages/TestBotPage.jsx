@@ -52,7 +52,7 @@ export default function TestBotPage({ onLogout }) {
   return (
     <div className="page tester-page">
       <div className="page-head">
-        <h2>Test Bot</h2>
+        <h2>Test bot</h2>
         <span className="spacer" />
         <button className="btn small" onClick={() => (setPhone(randomPhone()), setLog([]))}>New number</button>
       </div>

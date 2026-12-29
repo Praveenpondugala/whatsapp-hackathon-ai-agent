@@ -32,7 +32,7 @@ export default function KnowledgeBasePage({ onLogout }) {
   return (
     <div className="page">
       <div className="page-head">
-        <h2>Knowledge Base</h2>
+        <h2>Knowledge base</h2>
         <span className="muted small">
           The WhatsApp bot answers participants' questions from these documents, before, during and after registration.
         </span>
@@ -40,8 +40,13 @@ export default function KnowledgeBasePage({ onLogout }) {
       {error && <div className="error">{error}</div>}
       <div className="stack">
         <Documents docs={docs} onChanged={load} onError={onError} />
-        <RagSettings onChanged={load} onError={onError} refreshKey={docsKey} />
-        <RagPlayground onError={onError} />
+        <details className="fold fold-page">
+          <summary>Advanced: search settings and playground</summary>
+          <div className="stack">
+            <RagSettings onChanged={load} onError={onError} refreshKey={docsKey} />
+            <RagPlayground onError={onError} />
+          </div>
+        </details>
       </div>
     </div>
   );
