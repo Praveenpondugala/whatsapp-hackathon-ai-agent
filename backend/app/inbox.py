@@ -37,7 +37,7 @@ def accept(messages: list[whatsapp.Inbound]) -> None:
         db.add_all(rows)
         db.commit()
         ids = [r.id for r in rows]
-    for event_id, msg in zip(ids, messages):
+    for event_id, msg in zip(ids, messages, strict=True):
         inbound_queue.submit(msg.phone, _process, event_id, msg)
 
 
