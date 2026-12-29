@@ -12,7 +12,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import update
 
-from . import audit, jobs, rag, static_site
+from . import audit, inbox, jobs, rag, static_site
 from .config import get_settings
 from .db import Document, SessionLocal
 from .routers import accounts, announcements, knowledge, problems, public, questions, teams, templates, users
@@ -49,6 +49,7 @@ async def lifespan(_: FastAPI):
         )
         db.commit()
     jobs.mark_interrupted()  # broadcasts a previous process was running can't resume
+    inbox.replay()  # messages acknowledged but not handled before the last stop
     threading.Thread(target=rag.warm_up, daemon=True).start()  # load the embedding model early
     yield
     # Finish webhook messages already acknowledged to Meta before the process exits (e.g. on redeploy).

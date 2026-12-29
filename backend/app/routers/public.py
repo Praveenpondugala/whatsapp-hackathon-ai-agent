@@ -5,15 +5,16 @@ import logging
 import secrets
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse, PlainTextResponse
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from .. import app_settings, audit, llm, whatsapp
+from .. import app_settings, audit, inbox, llm, whatsapp
 from ..auth import authenticate, create_token, login_limiter
 from ..config import get_settings
 from ..db import get_db
-from ..inbound import process_status, process_webhook_message
+from ..inbound import process_status
 from ..schemas import LoginIn
 from ..workers import inbound_queue
 
@@ -95,8 +96,7 @@ async def receive_webhook(request: Request):
         # Acknowledge a payload we can't read: an error would make Meta re-send it again and again.
         log.warning("ignoring malformed webhook payload (%d bytes)", len(raw))  # it holds phone numbers / text
         return {"status": "ignored"}
-    for msg in messages:
-        inbound_queue.submit(msg.phone, process_webhook_message, msg)
+    await run_in_threadpool(inbox.accept, messages)  # saved before we acknowledge
     for st in statuses:  # own key: delivery reports don't wait behind the participant's messages
         inbound_queue.submit(f"status:{st.recipient}", process_status, st)
     return {"status": "received"}
