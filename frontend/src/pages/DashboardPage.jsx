@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { QRCodeCanvas, QRCodeSVG } from "qrcode.react";
 import { api } from "../api.js";
 import { DEFAULT_QR_MESSAGE, QR_MESSAGE_MAX, useAppSettings, useRunner } from "../ui.jsx";
-import { DeliveryDonut, Meter, RegistrationTrend } from "../components/DashboardCharts.jsx";
+import { DeliveryDonut, Funnel, RegistrationTrend, Sparkline } from "../components/DashboardCharts.jsx";
+import Icon from "../components/icons.jsx";
 import { plural } from "../store.js";
 import { leadersChoose } from "../teams.js";
 
@@ -47,8 +48,12 @@ export default function DashboardPage({ go, onLogout }) {
   const storedMessage = settings.qr_message || DEFAULT_QR_MESSAGE;
   const setStoredMessage = (qr_message) => run(() => save({ qr_message }), "QR message saved. Download the QR code again.");
   const [stats, setStats] = useState(null);
+  const [recent, setRecent] = useState(null);
   useEffect(() => {
-    const load = () => api.stats().then(setStats).catch(() => {});
+    const load = () => {
+      api.stats().then(setStats).catch(() => {});
+      api.users({ limit: 7 }).then((r) => setRecent(r.items)).catch(() => {});
+    };
     load();
     const t = setInterval(load, 15000);
     return () => clearInterval(t);
@@ -57,29 +62,78 @@ export default function DashboardPage({ go, onLogout }) {
   const QR_MESSAGE = storedMessage.trim() || DEFAULT_QR_MESSAGE;
   const qrUrl = digits ? `https://wa.me/${digits}?text=${encodeURIComponent(QR_MESSAGE)}` : "";
 
+  const days = stats?.registrations_by_day || [];
+  const sum = (list) => list.reduce((n, d) => n + d.count, 0);
+  const week = sum(days.slice(-7));
+  const before = sum(days.slice(-14, -7));
+  // running total, so the headline sparkline shows growth rather than daily noise
+  let running = (stats?.registered || 0) - sum(days);
+  const growth = days.map((d) => ({ date: d.date, count: (running += d.count) }));
+  const inTeam = stats ? stats.registered - stats.without_team : 0;
+  const delivery = stats?.delivery || {};
+  const messages = Object.values(delivery).reduce((n, v) => n + v, 0);
+  const reached = (delivery.delivered || 0) + (delivery.read || 0);
+  const pct = (value, total) => (total ? Math.round((value / total) * 100) : 0);
+
   return (
     <div className="page">
       <div className="page-head dash-head">
         <div>
           <h2>{settings.event_name || settings.app_name}</h2>
-          <p className="muted small">{stats?.live ? "Team formation is open" : "Registration and engagement on WhatsApp"}</p>
+          <p className="muted small">
+            <span className={`status-pill ${stats?.live ? "on" : ""}`}>{stats?.live ? "Team formation open" : "Taking registrations"}</span>
+            {new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}
+          </p>
         </div>
         <span className="spacer" />
+        <button className="btn" onClick={() => go("templates")}>Edit registration form</button>
         <button className="btn primary" onClick={() => go("announcements")}>Send announcement</button>
       </div>
-      <section className="stats">
-        <Stat label="Registered" value={stats ? stats.registered : "…"} onClick={() => go("candidates")} />
-        <Stat label="Teams" value={stats?.teams ?? "…"} onClick={() => go("teams")} />
-        <Stat label="Documents" value={stats?.documents ?? "…"} onClick={() => go("knowledge")} />
+
+      <section className="kpis">
+        <Kpi tone="blue" icon="users" label="Registered" value={stats?.registered} onClick={() => go("candidates")}
+          delta={stats && week - before} note={`${week} this week`}>
+          <Sparkline data={growth} />
+        </Kpi>
+        <Kpi tone="violet" icon="rocket" label="New today" value={stats?.registered_today} onClick={() => go("candidates")}
+          note={`${stats?.pending ?? 0} still filling the form`}>
+          <Sparkline data={days} />
+        </Kpi>
+        <Kpi tone="green" icon="teams" label="Teams" value={stats?.teams} onClick={() => go("teams")}
+          note={`${pct(inTeam, stats?.registered)}% of people are in one`}>
+          <Bar value={inTeam} total={stats?.registered} />
+        </Kpi>
+        <Kpi tone="amber" icon="chat" label="Messages reached" value={stats && (messages ? `${pct(reached, messages)}%` : "0")}
+          onClick={() => go("announcements")} note={messages ? `${reached} of ${messages} sent` : "Nothing sent yet"}>
+          <Bar value={reached} total={messages} />
+        </Kpi>
       </section>
-      {stats && <NextSteps stats={stats} go={go} />}
-      <div className="dash-grid">
+
+      {stats && (
+        <div className="dash-row wide">
+          <RegistrationTrend days={days} />
+          <RecentFeed people={recent} go={go} />
+        </div>
+      )}
+
+      {stats && (
+        <div className="dash-row">
+          <Funnel steps={[
+            { label: "Started the form", value: stats.registered + stats.pending, page: "candidates" },
+            { label: "Registered", value: stats.registered, page: "candidates" },
+            { label: "In a team", value: inTeam, page: "teams" },
+          ]} go={go} />
+          <NextSteps stats={stats} go={go} />
+        </div>
+      )}
+
+      <div className="dash-row">
         <section className="card qr-card">
-          <h2>Scan to register</h2>
+          <h3>Scan to register</h3>
           {qrUrl ? (
             <>
               <div className="qr-box">
-                <QRCodeSVG value={qrUrl} size={220} marginSize={2} />
+                <QRCodeSVG value={qrUrl} size={200} marginSize={2} />
               </div>
               <QrMessageEditor value={QR_MESSAGE} onSave={setStoredMessage} digits={digits} />
               <QrShare url={qrUrl} digits={digits} />
@@ -91,24 +145,63 @@ export default function DashboardPage({ go, onLogout }) {
             {qrUrl ? "Edit number or message" : "Open Settings"}
           </button>
         </section>
-
-        {stats && (
-          <div className="dash-side">
-            <section className="card meters">
-              <h3>Progress</h3>
-              <Meter label="Registered people in a team" value={stats.registered - stats.without_team} total={stats.registered} onClick={() => go("teams")} />
-              <Meter label="Teams with a problem statement" value={stats.teams_with_problem} total={stats.teams} onClick={() => go("problems")} />
-            </section>
-            <RegistrationTrend days={stats.registrations_by_day} />
-          </div>
-        )}
+        {stats && <DeliveryDonut delivery={stats.delivery} />}
       </div>
-      {stats && (
-        <div className="dash-insights">
-          <DeliveryDonut delivery={stats.delivery} />
-        </div>
-      )}
     </div>
+  );
+}
+
+function Kpi({ tone, icon, label, value, delta, note, onClick, children }) {
+  return (
+    <button className={`card kpi ${tone}`} onClick={onClick}>
+      <span className="kpi-top">
+        <span className="kpi-label">{label}</span>
+        <span className="kpi-icon"><Icon name={icon} size={17} /></span>
+      </span>
+      <span className="kpi-value">
+        {value ?? "…"}
+        {!!delta && <span className={`kpi-delta ${delta > 0 ? "up" : "down"}`} title="Compared with the week before">{delta > 0 ? "+" : "−"}{Math.abs(delta)}</span>}
+      </span>
+      <span className="kpi-note">{note}</span>
+      <span className="kpi-visual">{children}</span>
+    </button>
+  );
+}
+
+function Bar({ value, total }) {
+  return (
+    <span className="kpi-bar"><span style={{ width: `${total ? Math.round((value / total) * 100) : 0}%` }} /></span>
+  );
+}
+
+const ago = (iso) => {
+  const min = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+  if (min < 60) return min < 1 ? "now" : `${min}m ago`;
+  return min < 1440 ? `${Math.floor(min / 60)}h ago` : `${Math.floor(min / 1440)}d ago`;
+};
+
+function RecentFeed({ people, go }) {
+  return (
+    <section className="card feed">
+      <div className="chart-head">
+        <h3>Recent registrations</h3>
+        <button className="link-btn small" onClick={() => go("candidates")}>View all</button>
+      </div>
+      {!people?.length ? <p className="muted empty">{people ? "Nobody has registered yet." : "Loading…"}</p> : (
+        <ul>
+          {people.map((p) => (
+            <li key={p.id}>
+              <span className="feed-avatar" aria-hidden>{(p.name || "?").split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase()}</span>
+              <span className="feed-who">
+                <strong>{p.name || `+${p.phone}`}</strong>
+                <span>{p.team_name || "No team yet"}</span>
+              </span>
+              {p.registered_at && <span className="muted small">{ago(p.registered_at)}</span>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 
@@ -232,15 +325,5 @@ function QrShare({ url, digits }) {
         <QRCodeSVG value={url} size={1024} marginSize={4} />
       </div>
     </div>
-  );
-}
-
-function Stat({ label, value, onClick }) {
-  return (
-    <button className="card stat" onClick={onClick}>
-      {/* Words (e.g. a template name) use a smaller size than counts so they don't wrap into a wall of text. */}
-      <div className={`stat-value ${typeof value === "number" ? "" : "text"}`}>{value}</div>
-      <div className="muted">{label}</div>
-    </button>
   );
 }
