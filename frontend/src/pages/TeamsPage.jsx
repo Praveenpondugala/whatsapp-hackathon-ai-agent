@@ -6,6 +6,7 @@ import { useConfirm, useJobFollower, useToast } from "../ui.jsx";
 import DownloadButtons from "../components/DownloadButtons.jsx";
 import JobProgress from "../components/JobProgress.jsx";
 import WaTextarea from "../components/WaTextarea.jsx";
+import { Avatar, Empty, Kpi } from "../components/ui-blocks.jsx";
 
 const BLANK = { name: "", email: "", student_id: "", phone: "" };
 
@@ -72,7 +73,8 @@ export default function TeamsPage({ go, onLogout, role }) {
       )
   );
   const lockedCount = teams.filter((t) => t.locked).length;
-  const people = teams.reduce((n, t) => n + t.members.length + (t.leader ? 1 : 0), 0);
+  const size = (t) => t.members.length + (t.leader ? 1 : 0);
+  const people = teams.reduce((n, t) => n + size(t), 0);
 
   return (
     <div className={`page${isAdmin ? "" : " judge"}`}>
@@ -88,6 +90,13 @@ export default function TeamsPage({ go, onLogout, role }) {
         <DownloadButtons fetchFile={api.exportTeams} disabled={!teams.length} onLogout={onLogout} />
       </div>
 
+      <section className="kpis">
+        <Kpi icon="teams" label="Teams" value={teams.length} />
+        <Kpi tone="violet" icon="users" label="People in teams" value={people} />
+        <Kpi tone="green" icon="questions" label="Full teams" value={teams.filter((t) => size(t) >= t.max_members).length} />
+        <Kpi tone="amber" icon="megaphone" label="Need members" value={teams.filter((t) => size(t) < t.min_members).length} />
+      </section>
+
       <div className="card toolbar">
         <input className="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search team, join code, name, email, student ID…" />
         <form className="inline-form" onSubmit={create}>
@@ -98,7 +107,7 @@ export default function TeamsPage({ go, onLogout, role }) {
 
       {loading && <p className="muted">Loading…</p>}
       {!loading && !teams.length && (
-        <p className="muted empty">No teams yet. Teams appear here when participants create them on WhatsApp after you go live.</p>
+        <section className="card"><Empty icon="teams" title="No teams yet" text="Teams appear here when participants create them on WhatsApp after you go live." /></section>
       )}
 
       <div className="teams">
@@ -201,7 +210,7 @@ function TeamCard({ team, run, allLocked, problems, go, isAdmin }) {
             {team.leader && (
               <tr>
                 <td><span className="badge ok">Leader</span></td>
-                <td>{team.leader.name}</td>
+                <td><span className="person"><Avatar name={team.leader.name} />{team.leader.name}</span></td>
                 <td>{team.leader.email || <span className="muted">—</span>}</td>
                 <td className="mono">{team.leader.student_id || <span className="muted">—</span>}</td>
                 <td className="mono">+{team.leader.phone}</td>
@@ -219,7 +228,7 @@ function TeamCard({ team, run, allLocked, problems, go, isAdmin }) {
               m.kind === "user" ? (
                 <tr key={`u${m.id}`}>
                   <td>Member</td>
-                  <td>{m.name}</td>
+                  <td><span className="person"><Avatar name={m.name} />{m.name}</span></td>
                   <td>{m.email || <span className="muted">—</span>}</td>
                   <td className="mono">{m.student_id || <span className="muted">—</span>}</td>
                   <td className="mono">+{m.phone}</td>
@@ -240,7 +249,7 @@ function TeamCard({ team, run, allLocked, problems, go, isAdmin }) {
               ) : (
                 <tr key={m.id}>
                   <td>Member</td>
-                  <td>{m.name}</td>
+                  <td><span className="person"><Avatar name={m.name} />{m.name}</span></td>
                   <td>{m.email || <span className="muted">—</span>}</td>
                   <td className="mono">{m.student_id || <span className="muted">—</span>}</td>
                   <td className="mono">{m.phone || <span className="muted">—</span>}</td>

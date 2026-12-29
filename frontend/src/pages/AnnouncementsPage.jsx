@@ -8,6 +8,7 @@ import JobProgress from "../components/JobProgress.jsx";
 import WaText from "../components/WaText.jsx";
 import WaTextarea from "../components/WaTextarea.jsx";
 import { isRunning, jobOutcome } from "../jobs.js";
+import { Empty, Kpi } from "../components/ui-blocks.jsx";
 
 /** Send a WhatsApp message to everyone or to chosen candidates, and see earlier announcements. */
 export default function AnnouncementsPage({ onLogout }) {
@@ -17,6 +18,12 @@ export default function AnnouncementsPage({ onLogout }) {
   const [audience, setAudience] = useState(ALL);
   const { job, follow } = useJobFollower();
   const [history, setHistory] = useState(null);
+  const [stats, setStats] = useState(null);
+  useEffect(() => {
+    api.stats().then(setStats).catch(() => {});
+  }, [history]);
+  const delivery = stats?.delivery || {};
+  const messages = Object.values(delivery).reduce((n, v) => n + v, 0);
 
   const load = useCallback(() => run(api.announcements).then((h) => h && setHistory(h)), [run]);
   useEffect(() => {
@@ -48,6 +55,13 @@ export default function AnnouncementsPage({ onLogout }) {
         <span className="muted small">Message everyone, a few candidates or chosen teams on WhatsApp</span>
       </div>
 
+      <section className="kpis three">
+        <Kpi icon="users" label="Registered audience" value={stats?.registered} />
+        <Kpi tone="violet" icon="megaphone" label="Announcements sent" value={history?.length} />
+        <Kpi tone="green" icon="chat" label="Messages reached" value={stats && (delivery.delivered || 0) + (delivery.read || 0)}
+          note={`of ${messages} sent by the bot`} />
+      </section>
+
       <div className="stack">
         <section className="card">
           <h3>New announcement</h3>
@@ -78,7 +92,7 @@ export default function AnnouncementsPage({ onLogout }) {
           {!history ? (
             <p className="muted">Loading…</p>
           ) : !history.length ? (
-            <p className="muted">No announcements yet.</p>
+            <Empty icon="megaphone" title="No announcements yet" text="What you send is listed here with how far it got." />
           ) : (
             <ul className="announcement-list">
               {history.map((a) => (

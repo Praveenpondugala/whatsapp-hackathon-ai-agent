@@ -1253,3 +1253,16 @@ tbody tr:last-child td { border-bottom: 0; }
 .funnel-track span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #2563eb, #60a5fa); }
 @media (max-width: 1100px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dash-row.wide, .dash-row { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 640px) { .kpis { gap: 0.6rem; } .kpi { padding: 0.8rem; } .kpi-value { font-size: 1.45rem; } .dash-head .btn { flex: 1 1 100%; } }
+
+/* ---------- list pages ---------- */
+.kpis.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+div.kpi { cursor: default; }
+div.kpi:hover { border-color: var(--border); box-shadow: var(--shadow); }
+.person { display: inline-flex; align-items: center; gap: 0.6rem; font-weight: 550; }
+.blank { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; padding: 2.5rem 1rem; text-align: center; }
+.blank p { margin: 0; max-width: 26rem; }
+.blank-icon { width: 48px; height: 48px; display: grid; place-items: center; margin-bottom: 0.35rem; border-radius: 14px; background: var(--primary-soft); color: var(--primary); }
+@media (max-width: 640px) { .kpis.three { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* row actions stay in view when a wide table scrolls; tighter cells so it rarely has to */
+.table-wrap th, .table-wrap td { padding-left: 0.6rem; padding-right: 0.6rem; }
+.table-wrap td.actions { position: sticky; right: 0; background: #fff; box-shadow: -8px 0 8px -8px rgb(15 23 42 / 0.15); }

@@ -11,6 +11,7 @@ import { hasOptions, QUESTION_TYPES } from "../answers.js";
 import { ALL } from "../components/AudiencePicker.jsx";
 import JobProgress from "../components/JobProgress.jsx";
 import useSendDialog from "../components/SendDialog.jsx";
+import { Kpi } from "../components/ui-blocks.jsx";
 
 
 /**
@@ -220,11 +221,11 @@ export default function QuestionsPage({ onLogout }) {
         <button className="btn primary" onClick={() => openEditor()}>+ New question set</button>
       </div>
 
-      <ol className="how-steps" aria-label="How it works">
-        <li><strong>Create</strong> a question set and save it as a draft. You can edit drafts anytime.</li>
-        <li><strong>Send</strong> it on WhatsApp: automatically, or one question at a time yourself.</li>
-        <li><strong>Track</strong> responses and the leaderboard. <strong>Reuse</strong> any sent set for another round.</li>
-      </ol>
+      <section className="kpis three">
+        <Kpi icon="form" label="Drafts" value={drafts.length} onClick={() => setTab("draft")} />
+        <Kpi tone="violet" icon="rocket" label="Sent" value={sent.length} onClick={() => setTab("sent")} />
+        <Kpi tone="green" icon="users" label="Responses" value={sent.reduce((n, x) => n + (x.respondents || 0), 0)} />
+      </section>
 
       {sendDialog}
       <JobProgress job={job} />

@@ -3,9 +3,9 @@ import { QRCodeCanvas, QRCodeSVG } from "qrcode.react";
 import { api } from "../api.js";
 import { DEFAULT_QR_MESSAGE, QR_MESSAGE_MAX, useAppSettings, useRunner } from "../ui.jsx";
 import { DeliveryDonut, Funnel, RegistrationTrend, Sparkline } from "../components/DashboardCharts.jsx";
-import Icon from "../components/icons.jsx";
 import { plural } from "../store.js";
 import { leadersChoose } from "../teams.js";
+import { Avatar, Bar, Kpi } from "../components/ui-blocks.jsx";
 
 
 /** What needs doing next, most urgent first, worked out from the dashboard stats. */
@@ -151,29 +151,6 @@ export default function DashboardPage({ go, onLogout }) {
   );
 }
 
-function Kpi({ tone, icon, label, value, delta, note, onClick, children }) {
-  return (
-    <button className={`card kpi ${tone}`} onClick={onClick}>
-      <span className="kpi-top">
-        <span className="kpi-label">{label}</span>
-        <span className="kpi-icon"><Icon name={icon} size={17} /></span>
-      </span>
-      <span className="kpi-value">
-        {value ?? "…"}
-        {!!delta && <span className={`kpi-delta ${delta > 0 ? "up" : "down"}`} title="Compared with the week before">{delta > 0 ? "+" : "−"}{Math.abs(delta)}</span>}
-      </span>
-      <span className="kpi-note">{note}</span>
-      <span className="kpi-visual">{children}</span>
-    </button>
-  );
-}
-
-function Bar({ value, total }) {
-  return (
-    <span className="kpi-bar"><span style={{ width: `${total ? Math.round((value / total) * 100) : 0}%` }} /></span>
-  );
-}
-
 const ago = (iso) => {
   const min = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
   if (min < 60) return min < 1 ? "now" : `${min}m ago`;
@@ -191,7 +168,7 @@ function RecentFeed({ people, go }) {
         <ul>
           {people.map((p) => (
             <li key={p.id}>
-              <span className="feed-avatar" aria-hidden>{(p.name || "?").split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase()}</span>
+              <Avatar name={p.name} />
               <span className="feed-who">
                 <strong>{p.name || `+${p.phone}`}</strong>
                 <span>{p.team_name || "No team yet"}</span>

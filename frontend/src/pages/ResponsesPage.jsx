@@ -4,6 +4,7 @@ import useResponses, { groupByCandidate } from "../hooks/useResponses.js";
 import useQuestionSets from "../hooks/useQuestionSets.js";
 import { splitMulti } from "../answers.js";
 import { downloadCsv } from "../csv.js";
+import { Kpi } from "../components/ui-blocks.jsx";
 
 /**
  * Every answer to the Questions-page questions, one table per question set: one row per candidate and one
@@ -68,6 +69,12 @@ export default function ResponsesPage({ onLogout }) {
         <button className="btn small" onClick={exportCsv} disabled={!shown.some((g) => g.people.length)}>Export CSV</button>
         <button className="btn small" onClick={reload}>Refresh</button>
       </div>
+
+      <section className="kpis three">
+        <Kpi icon="chat" label="Answers" value={answers.length} />
+        <Kpi tone="violet" icon="users" label="People who answered" value={people} />
+        <Kpi tone="green" icon="questions" label="Question sets answered" value={groups.length} />
+      </section>
 
       <section className="card toolbar-card">
         <div className="add-row">

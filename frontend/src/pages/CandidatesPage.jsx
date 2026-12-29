@@ -5,6 +5,7 @@ import useCandidates, { USERS_PAGE_DEFAULT } from "../hooks/useCandidates.js";
 import DownloadButtons from "../components/DownloadButtons.jsx";
 import Pager from "../components/Pager.jsx";
 import { useConfirm, useToast } from "../ui.jsx";
+import { Avatar, Empty, Kpi } from "../components/ui-blocks.jsx";
 
 export default function CandidatesPage({ onLogout }) {
   const confirm = useConfirm();
@@ -15,6 +16,10 @@ export default function CandidatesPage({ onLogout }) {
   const { candidates, total, loading, error, reload } = useCandidates({ status, search, page, onAuthError: onLogout });
   useEffect(() => setPage(0), [status, search]);
   const [editing, setEditing] = useState(null); // { id, name, email, studentId }
+  const [stats, setStats] = useState(null);
+  useEffect(() => {
+    api.stats().then(setStats).catch(() => {});
+  }, [total]);
 
   // Answers to custom template questions become extra columns.
   const extraCols = [...new Set(candidates.flatMap((c) => Object.keys(c.extra)))];
@@ -51,6 +56,12 @@ export default function CandidatesPage({ onLogout }) {
         <span className="spacer" />
         <DownloadButtons fetchFile={(format) => api.exportUsers(format, { status, search })} disabled={!total} onLogout={onLogout} />
       </div>
+      <section className="kpis">
+        <Kpi icon="users" label="Registered" value={stats?.registered} />
+        <Kpi tone="violet" icon="rocket" label="New today" value={stats?.registered_today} />
+        <Kpi tone="amber" icon="form" label="Still filling the form" value={stats?.pending} onClick={() => setStatus("pending")} />
+        <Kpi tone="green" icon="teams" label="Without a team" value={stats?.without_team} />
+      </section>
       <section className="card">
         <div className="toolbar">
           <input className="search" placeholder="Search name, phone, email or student ID…" value={search} onChange={(e) => setSearch(e.target.value)} />
@@ -63,9 +74,8 @@ export default function CandidatesPage({ onLogout }) {
         </div>
         {error && <div className="error">{error}</div>}
         {!candidates.length ? (
-          <p className="muted empty">
-            {loading ? "Loading…" : search ? "No matches." : "No candidates yet. People who register via WhatsApp will appear here."}
-          </p>
+          <Empty icon="users" title={loading ? "Loading…" : search ? "No matches" : "No registrations yet"}
+            text={loading || search ? "" : "People who register on WhatsApp appear here."} />
         ) : (
         <div className="table-wrap">
           <table>
@@ -98,7 +108,7 @@ export default function CandidatesPage({ onLogout }) {
                   </tr>
                 ) : (
                   <tr key={c.id}>
-                    <td>{c.name || <span className="muted">—</span>}</td>
+                    <td><span className="person"><Avatar name={c.name} />{c.name || <span className="muted">—</span>}</span></td>
                     <td className="mono">{c.phone}</td>
                     <td>{c.email || <span className="muted">—</span>}</td>
                     <td className="mono">{c.studentId || <span className="muted">—</span>}</td>
@@ -106,7 +116,7 @@ export default function CandidatesPage({ onLogout }) {
                     <td>{c.teamName ? (c.isLeader ? <span className="badge ok">Leader</span> : "Member") : <span className="muted">—</span>}</td>
                     {extraCols.map((k) => <td key={k}>{c.extra[k] || <span className="muted">—</span>}</td>)}
                     <td className="small">
-                      {c.registered ? fmtDate(c.registeredAt) : <span className="badge warn">In progress</span>}
+                      {c.registered ? <span title={fmtDate(c.registeredAt)}>{new Date(c.registeredAt).toLocaleDateString(undefined, { day: "numeric", month: "short" })}</span> : <span className="badge warn">In progress</span>}
                     </td>
                     <td className="actions">
                       <button className="btn small" onClick={() => setEditing({ id: c.id, name: c.name, email: c.email, studentId: c.studentId })}>Edit</button>
