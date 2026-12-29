@@ -263,6 +263,16 @@ class DocumentChunk(Base):
     )
 
 
+class InboundEvent(Base):
+    """An acknowledged WhatsApp message not handled yet (inbox.py)."""
+
+    __tablename__ = "inbound_events"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    payload: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
 class BroadcastJob(Base):
     """One admin send to many participants (question set, release, go-live, remind, announcement), run in the
     background (jobs.py) so the dashboard can show progress instead of waiting on one long request."""
