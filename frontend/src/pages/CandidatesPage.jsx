@@ -46,7 +46,7 @@ export default function CandidatesPage({ onLogout }) {
   return (
     <div className="page">
       <div className="page-head">
-        <h2>Registered Candidates</h2>
+        <h2>Registrations</h2>
         <span className="muted small">{total} {status === "registered" ? "registered" : "found"} · updates every 10s</span>
         <span className="spacer" />
         <DownloadButtons fetchFile={(format) => api.exportUsers(format, { status, search })} disabled={!total} onLogout={onLogout} />
