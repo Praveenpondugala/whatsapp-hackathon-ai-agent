@@ -11,6 +11,7 @@ import { hasOptions, QUESTION_TYPES } from "../answers.js";
 import { ALL } from "../components/AudiencePicker.jsx";
 import JobProgress from "../components/JobProgress.jsx";
 import useSendDialog from "../components/SendDialog.jsx";
+import { Kpi } from "../components/ui-blocks.jsx";
 
 
 /**
@@ -220,11 +221,11 @@ export default function QuestionsPage({ onLogout }) {
         <button className="btn primary" onClick={() => openEditor()}>+ New question set</button>
       </div>
 
-      <ol className="how-steps" aria-label="How it works">
-        <li><strong>Create</strong> a question set and save it as a draft. You can edit drafts anytime.</li>
-        <li><strong>Send</strong> it on WhatsApp: automatically, or one question at a time yourself.</li>
-        <li><strong>Track</strong> responses and the leaderboard. <strong>Reuse</strong> any sent set for another round.</li>
-      </ol>
+      <section className="kpis three">
+        <Kpi icon="form" label="Drafts" value={drafts.length} onClick={() => setTab("draft")} />
+        <Kpi tone="violet" icon="rocket" label="Sent" value={sent.length} onClick={() => setTab("sent")} />
+        <Kpi tone="green" icon="users" label="Responses" value={sent.reduce((n, x) => n + (x.respondents || 0), 0)} />
+      </section>
 
       {sendDialog}
       <JobProgress job={job} />
@@ -315,28 +316,28 @@ export default function QuestionsPage({ onLogout }) {
                   <div className="set-card-actions">
                     {s.status === "draft" ? (
                       <>
-                        <button className="btn small" onClick={() => openEditor(s)} disabled={!!pending}>✏️ Edit</button>
+                        <button className="btn small" onClick={() => openEditor(s)} disabled={!!pending}>Edit</button>
                         <button className="btn small primary" onClick={() => sendDraft(s)} disabled={!!pending}>
-                          {busy(s) ? "Working…" : "📤 Send…"}
+                          {busy(s) ? "Working…" : "Send…"}
                         </button>
-                        <button className="btn small" onClick={() => reuse(s)} disabled={!!pending} title="Make a copy of this draft">⧉ Duplicate</button>
+                        <button className="btn small" onClick={() => reuse(s)} disabled={!!pending} title="Make a copy of this draft">Duplicate</button>
                       </>
                     ) : (
                       <>
                         {manualOpen && (
                           <button className="btn small primary" onClick={() => releaseNext(s)} disabled={!!pending}>
-                            {busy(s) ? "Sending…" : `📤 Send question ${s.released + 1}…`}
+                            {busy(s) ? "Sending…" : `Send question ${s.released + 1}…`}
                           </button>
                         )}
                         <button className={`btn small ${manualOpen ? "" : "primary"}`} onClick={() => setView({ mode: "responses", id: s.id })}>
-                          📊 Responses ({s.respondents})
+                          Responses ({s.respondents})
                         </button>
                         <button className="btn small" onClick={() => setView({ mode: "byQuestion", id: s.id })}>Answers by question</button>
                         <button className="btn small" onClick={() => resend(s)} disabled={!!pending} title="Send the questions sent so far to candidates who don't have them yet">
-                          📨 Send to more…
+                          Send to more…
                         </button>
                         <button className="btn small" onClick={() => reuse(s)} disabled={!!pending} title="Copy these questions into a new draft to send again">
-                          {busy(s) ? "Copying…" : "♻️ Reuse"}
+                          {busy(s) ? "Copying…" : "Reuse"}
                         </button>
                       </>
                     )}

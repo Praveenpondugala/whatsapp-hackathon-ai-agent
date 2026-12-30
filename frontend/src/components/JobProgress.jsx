@@ -13,11 +13,11 @@ export default function JobProgress({ job }) {
       <div className="bar" aria-hidden><div className="bar-fill" style={{ width: `${pct}%` }} /></div>
       {!isRunning(job) && (
         <div className="job-progress-counts small">
-          <span>✅ Sent: <b>{job.sent ?? 0}</b></span>
-          {job.via_template > 0 && <span>📨 Via template: <b>{job.via_template}</b></span>}
-          {job.outside_window > 0 && <span>⚠️ Outside 24 h: <b>{job.outside_window}</b></span>}
-          <span>❌ Failed: <b>{job.failed ?? 0}</b></span>
-          {job.unconfirmed > 0 && <span>❔ May have arrived (server restarted): <b>{job.unconfirmed}</b></span>}
+          <span>Sent: <b>{job.sent ?? 0}</b></span>
+          {job.via_template > 0 && <span>Via template: <b>{job.via_template}</b></span>}
+          {job.outside_window > 0 && <span>Outside 24 h: <b>{job.outside_window}</b></span>}
+          <span>Failed: <b>{job.failed ?? 0}</b></span>
+          {job.unconfirmed > 0 && <span>May have arrived (server restarted): <b>{job.unconfirmed}</b></span>}
           {job.error && <span className="field-error">{job.error}</span>}
         </div>
       )}

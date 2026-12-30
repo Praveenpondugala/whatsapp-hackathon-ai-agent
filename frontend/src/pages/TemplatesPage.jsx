@@ -149,7 +149,7 @@ export default function TemplatesPage({ onLogout }) {
   return (
     <div className="page">
       <div className="page-head">
-        <h2>Registration Template</h2>
+        <h2>Registration form</h2>
         {notice && <span className="notice">{notice}</span>}
         <span className="spacer" />
         <button className="btn" onClick={() => createNew(null)}>+ New template</button>
@@ -427,7 +427,7 @@ function Preview({ config, call }) {
       </div>
       <div className="chat">
         {!log.length && (
-          <button className="btn primary" onClick={() => send("Register for this hackathon")}>▶ Start as a candidate</button>
+          <button className="btn primary" onClick={() => send("Register for this event")}>▶ Start as a candidate</button>
         )}
         {log.map((m, i) => (
           <div key={i} className={`bubble ${m.me ? "me" : "bot"}`}>

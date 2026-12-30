@@ -7,10 +7,10 @@ from . import settings_store
 from .config import get_settings
 
 DEFAULTS = {
-    "app_name": "Hackathon",
+    "app_name": "Turnout",
     "event_name": "",  # empty = not set in the dashboard yet: EVENT_NAME from the environment is used
     "whatsapp_number": "",
-    "qr_message": "Register for this hackathon",
+    "qr_message": "Register for this event",
 }
 
 

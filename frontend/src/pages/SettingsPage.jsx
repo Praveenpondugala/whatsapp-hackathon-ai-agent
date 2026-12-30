@@ -55,7 +55,7 @@ function GeneralSettings({ onLogout }) {
         hint="Used in WhatsApp messages wherever {event} appears: the registration welcome and confirmation, the go-live message, and the assistant's answers."
         error={errors.event_name}
       >
-        <input value={form.event_name || ""} onChange={set("event_name")} placeholder="e.g. City Hackathon 2026" maxLength={80} />
+        <input value={form.event_name || ""} onChange={set("event_name")} placeholder="e.g. City Tech Summit 2027" maxLength={80} />
       </Field>
 
       <h3>Registration QR code</h3>

@@ -331,7 +331,7 @@ def remind_live(db: Session = Depends(get_db)):
     """Send the create / join message again to everyone registered who still has no team."""
     require_whatsapp()
     if not teams.get_live(db)["live"]:
-        raise HTTPException(400, "The hackathon isn't live yet")
+        raise HTTPException(400, "Team formation isn't open yet")
     if teams.all_locked(db):
         raise HTTPException(400, "Teams are locked. Unlock them to let participants create or join teams")
     return {"push": _push_team_choice(db, jobs.REMIND), **_live_out(db)}

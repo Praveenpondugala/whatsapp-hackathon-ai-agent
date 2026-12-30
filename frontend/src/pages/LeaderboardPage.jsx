@@ -264,7 +264,7 @@ function QuestionSummary({ questions, onOpen, label }) {
   );
 }
 
-/** One slim row per question: answered (grey) with the correct part (orange) inside, and the % correct. */
+/** One slim row per question: answered (grey) with the correct part (accent colour) inside, and the % correct. */
 function QuestionRow({ q, max, label, showSet, onOpen }) {
   const pct = correctPct(q);
   const tone = pct === null ? "" : pct >= 0.7 ? "good" : pct >= 0.4 ? "mid" : "low";

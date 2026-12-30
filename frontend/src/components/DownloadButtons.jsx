@@ -32,7 +32,7 @@ export default function DownloadButtons({ fetchFile, disabled, onLogout }) {
       <span className="muted small">Download</span>
       {FORMATS.map(([format, label]) => (
         <button key={format} className="btn small" onClick={() => download(format)} disabled={disabled || !!busy}>
-          {busy === format ? "Preparing…" : `⬇ ${label}`}
+          {busy === format ? "Preparing…" : `${label}`}
         </button>
       ))}
     </span>

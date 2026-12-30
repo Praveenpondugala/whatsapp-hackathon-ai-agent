@@ -9,6 +9,7 @@ import {
   MAX_TEAMS_PER_PROBLEM, PROBLEM_DESCRIPTION_MAX, PROBLEM_MODES, PROBLEM_TITLE_MAX, REJECT_REASON_MAX, leadersChoose,
 } from "../teams.js";
 import { useConfirm, useJobFollower, useRunner } from "../ui.jsx";
+import { Kpi } from "../components/ui-blocks.jsx";
 
 const REFRESH_MS = 15000;
 const BLANK = { title: "", description: "", max_teams: "" };
@@ -131,6 +132,13 @@ export default function ProblemsPage({ go, onLogout }) {
         </button>
       </div>
       {isRunning(job) && <JobProgress job={job} />}
+
+      <section className="kpis">
+        <Kpi icon="book" label="Problem statements" value={open.length} />
+        <Kpi tone="green" icon="questions" label="Teams with one" value={data.teams_total - data.teams_without} />
+        <Kpi tone="amber" icon="teams" label="Teams without" value={data.teams_without} />
+        <Kpi tone="violet" icon="form" label="Awaiting approval" value={proposals.length} />
+      </section>
 
       <section className="card">
         <h3>How teams get a problem statement</h3>

@@ -24,7 +24,7 @@ export function RegistrationTrend({ days }) {
         <h3>Registrations</h3>
         <span className="muted small">{total} in the last {days.length} days</span>
       </div>
-      <ResponsiveContainer width="100%" height={200}>
+      <ResponsiveContainer width="100%" height={300}>
         <AreaChart data={days} margin={{ top: 8, right: 8, bottom: 0, left: -20 }}>
           <defs>
             <linearGradient id="reg-fill" x1="0" y1="0" x2="0" y2="1">
@@ -36,7 +36,7 @@ export function RegistrationTrend({ days }) {
           <XAxis dataKey="date" tickFormatter={shortDate} tick={AXIS} tickLine={false} axisLine={false} interval="preserveStartEnd" minTickGap={24} />
           <YAxis allowDecimals={false} tick={AXIS} tickLine={false} axisLine={false} />
           <Tooltip labelFormatter={shortDate} formatter={(v) => [v, "Registered"]} />
-          <Area type="monotone" dataKey="count" stroke={SERIES[0]} strokeWidth={2} fill="url(#reg-fill)" activeDot={{ r: 5 }} />
+          <Area type="monotone" dataKey="count" stroke={SERIES[0]} strokeWidth={2} fill="url(#reg-fill)" activeDot={{ r: 5 }} isAnimationActive={false} />
         </AreaChart>
       </ResponsiveContainer>
     </section>
@@ -78,16 +78,36 @@ export function DeliveryDonut({ delivery }) {
   );
 }
 
-/** A part-of-whole headline (e.g. 80 of 120 in a team), drawn as a meter. */
-export function Meter({ label, value, total, onClick }) {
-  const pct = total ? Math.round((value / total) * 100) : 0;
+/** The shape of a series inside a headline tile: no axes, the tile's number says the value. */
+export function Sparkline({ data }) {
   return (
-    <button className="meter" onClick={onClick}>
-      <span className="meter-label">{label}</span>
-      <span className="meter-value"><b>{value}</b> of {total} · {pct}%</span>
-      <span className="meter-track" role="meter" aria-valuemin={0} aria-valuemax={total} aria-valuenow={value} aria-label={label}>
-        <span className="meter-fill" style={{ width: `${pct}%` }} />
-      </span>
-    </button>
+    <ResponsiveContainer width="100%" height={34}>
+      <AreaChart data={data} margin={{ top: 3, right: 0, bottom: 0, left: 0 }}>
+        <Area type="monotone" dataKey="count" stroke="var(--tone)" strokeWidth={2} fill="var(--tone)" fillOpacity={0.12} isAnimationActive={false} />
+      </AreaChart>
+    </ResponsiveContainer>
+  );
+}
+
+/** How many people get from one stage to the next, as bars relative to the first stage. */
+export function Funnel({ steps, go }) {
+  const top = steps[0]?.value || 0;
+  return (
+    <section className="card funnel">
+      <div className="chart-head">
+        <h3>Sign-up funnel</h3>
+        <span className="muted small">share of everyone who started</span>
+      </div>
+      {steps.map((s) => {
+        const pct = top ? Math.round((s.value / top) * 100) : 0;
+        return (
+          <button key={s.label} className="funnel-step" onClick={() => go(s.page)}>
+            <span className="funnel-label">{s.label}</span>
+            <span className="funnel-num"><b>{s.value}</b> · {pct}%</span>
+            <span className="funnel-track"><span style={{ width: `${pct}%` }} /></span>
+          </button>
+        );
+      })}
+    </section>
   );
 }

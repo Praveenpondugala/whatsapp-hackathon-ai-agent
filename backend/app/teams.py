@@ -548,7 +548,7 @@ def handle(db: Session, user: User, text: str, reply_id: str, is_question: bool)
 
     if not get_live(db)["live"]:
         if reply_id in (CREATE_ID, JOIN_ID) or t in MY_TEAM_WORDS:
-            return FlowResult([text_msg("Team formation opens when the hackathon goes live. We'll message you here then! 🙌")])
+            return FlowResult([text_msg("Team formation opens soon. We'll message you here then! 🙌")])
         return None
 
     step = user.awaiting if user.awaiting in ("team_name", "join_code") else "team_choice"

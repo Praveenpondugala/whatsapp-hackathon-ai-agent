@@ -3,6 +3,7 @@ import { api, AuthError } from "../api.js";
 import Documents from "../components/Documents.jsx";
 import RagSettings from "../components/RagSettings.jsx";
 import RagPlayground from "../components/RagPlayground.jsx";
+import { Kpi } from "../components/ui-blocks.jsx";
 
 /** Documents the bot answers questions from, retrieval settings and a playground to try questions. */
 export default function KnowledgeBasePage({ onLogout }) {
@@ -32,16 +33,26 @@ export default function KnowledgeBasePage({ onLogout }) {
   return (
     <div className="page">
       <div className="page-head">
-        <h2>Knowledge Base</h2>
+        <h2>Knowledge base</h2>
         <span className="muted small">
           The WhatsApp bot answers participants' questions from these documents, before, during and after registration.
         </span>
       </div>
       {error && <div className="error">{error}</div>}
+      <section className="kpis three">
+        <Kpi icon="book" label="Documents" value={docs.length} />
+        <Kpi tone="green" icon="questions" label="Ready to answer from" value={docs.filter((d) => d.status === "ready").length} />
+        <Kpi tone="violet" icon="form" label="Passages indexed" value={docs.reduce((n, d) => n + (d.chunk_count || 0), 0)} />
+      </section>
       <div className="stack">
         <Documents docs={docs} onChanged={load} onError={onError} />
-        <RagSettings onChanged={load} onError={onError} refreshKey={docsKey} />
-        <RagPlayground onError={onError} />
+        <details className="fold fold-page">
+          <summary>Advanced: search settings and playground</summary>
+          <div className="stack">
+            <RagSettings onChanged={load} onError={onError} refreshKey={docsKey} />
+            <RagPlayground onError={onError} />
+          </div>
+        </details>
       </div>
     </div>
   );

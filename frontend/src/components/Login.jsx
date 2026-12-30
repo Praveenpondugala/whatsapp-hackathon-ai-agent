@@ -4,20 +4,8 @@ import { useAppSettings } from "../ui.jsx";
 
 const REMEMBER_KEY = "hackathon:login-username"; // only the username is remembered, never the password
 
-const Icon = ({ d }) => (
-  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-    {d.map((p) => <path key={p} d={p} />)}
-  </svg>
-);
-
-const HIGHLIGHTS = [
-  [["M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 21l2.1-5.6A8.4 8.4 0 1 1 21 11.5z"], "Registrations on WhatsApp", "Candidates register by messaging your number or scanning the QR code."],
-  [["M9 11l3 3 8-8", "M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"], "Question sets", "Send questions, collect answers and see who got them right."],
-  [["M8 21h8", "M12 17v4", "M7 4h10v5a5 5 0 0 1-10 0V4z", "M17 6h3a3 3 0 0 1-3 5", "M7 6H4a3 3 0 0 0 3 5"], "Teams & leaderboard", "Track teams, responses and scores in one place."],
-];
-
 export default function Login({ onLogin }) {
-  const { app_name: appName, event_name: eventName, demo, demo_username: demoUser, demo_password: demoPass } = useAppSettings().settings;
+  const { event_name: eventName, demo, demo_username: demoUser, demo_password: demoPass } = useAppSettings().settings;
   const remembered = localStorage.getItem(REMEMBER_KEY) || "";
   const [username, setUsername] = useState(remembered);
   const [password, setPassword] = useState("");
@@ -66,26 +54,28 @@ export default function Login({ onLogin }) {
         <aside className="login-side">
           <div className="login-company">
             <img src="/logo.svg" alt="" className="login-logo" />
-            <div>
-              <strong className="login-company-name">Hackathon AI Agent</strong>
-              <span className="login-tagline">Runs your event on WhatsApp</span>
+            <strong className="login-company-name">Turnout</strong>
+          </div>
+
+          <div className="login-pitch">
+            <h1>{eventName || "Fill the room, one message at a time."}</h1>
+            <p>Registrations, announcements and teams for your event, all on WhatsApp.</p>
+            <div className="login-chat" aria-hidden>
+              <span className="login-msg out">Register me</span>
+              <span className="login-msg in">Great! What is your full name?</span>
+              <span className="login-msg out">Asha Rao</span>
+              <span className="login-msg in">You're in, Asha. See you there 🎉</span>
             </div>
           </div>
-          <h1>{eventName || appName}</h1>
-          <p className="login-event">Organiser portal</p>
-          <ul className="login-highlights">
-            {HIGHLIGHTS.map(([icon, title, text]) => (
-              <li key={title}>
-                <span className="login-hl-icon"><Icon d={icon} /></span>
-                <span>
-                  <strong>{title}</strong>
-                  <span className="muted small">{text}</span>
-                </span>
-              </li>
-            ))}
+
+          <ul className="login-points">
+            <li>QR code sign-up</li>
+            <li>Bulk announcements</li>
+            <li>Live leaderboard</li>
           </ul>
-          <p className="login-copy">WhatsApp Hackathon AI Agent</p>
         </aside>
+
+        <main className="login-main">
 
         <form className="login" onSubmit={submit} noValidate>
           {demo && (
@@ -165,6 +155,7 @@ export default function Login({ onLogin }) {
             Forgot your password? Contact your event administrator.
           </p>
         </form>
+        </main>
       </div>
     </div>
   );
